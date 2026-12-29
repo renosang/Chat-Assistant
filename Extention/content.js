@@ -11,6 +11,8 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
   let forceAllowSend = false;
   let userSavedPosition = null;
   let userSavedMacroPosition = null;
+  let userSavedMacroSize = null;
+  let userMacroHotkey = { altKey: true, ctrlKey: false, shiftKey: false, code: 'KeyM', label: 'Alt + M' };
   let userSavedSize = null;
   let userSavedOpacity = 1.0;
   let isMinimized = false;
@@ -58,6 +60,9 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
     chrome.storage.onChanged.addListener((changes, namespace) => {
       if (namespace === 'sync' && (changes.macroUser || changes.macroUsername || changes.username)) {
         refreshCachedCSUser();
+      }
+      if (namespace === 'sync' && changes.macroHotkey && changes.macroHotkey.newValue?.code) {
+        userMacroHotkey = changes.macroHotkey.newValue;
       }
     });
   } catch (e) {}
@@ -115,9 +120,11 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
 
 
   // Load saved position and state
-  chrome.storage.sync.get(['assistantPanelPos', 'macroPanelPos', 'assistantPanelMinimized', 'assistantPanelSize', 'assistantPanelOpacity'], (data) => {
+  chrome.storage.sync.get(['assistantPanelPos', 'macroPanelPos', 'macroPanelSize', 'macroHotkey', 'assistantPanelMinimized', 'assistantPanelSize', 'assistantPanelOpacity'], (data) => {
     if (data.assistantPanelPos) userSavedPosition = data.assistantPanelPos;
     if (data.macroPanelPos) userSavedMacroPosition = data.macroPanelPos;
+    if (data.macroPanelSize) userSavedMacroSize = data.macroPanelSize;
+    if (data.macroHotkey && data.macroHotkey.code) userMacroHotkey = data.macroHotkey;
     if (data.assistantPanelMinimized) isMinimized = data.assistantPanelMinimized;
     if (data.assistantPanelSize) userSavedSize = data.assistantPanelSize;
     if (data.assistantPanelOpacity !== undefined) userSavedOpacity = data.assistantPanelOpacity;
@@ -309,16 +316,16 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
     MANAGEMENT_DOMAINS: ["admin.onpoint.vn", "admin.opollo.vn", "admin.opollo.com", "onpoint.vn", "opollo.vn"],
     ACTIVE_ITEM_SELECTORS: [
       "li.channel-items__el.active",
-      "li.active",
+      ".channel-items li.active",
+      ".store-list li.active",
+      ".chat-users__room.active",
+      ".chat-users__item.active",
       ".chat-item--active",
       ".active-session",
       ".session-item.active",
-      ".list-item.active",
-      ".active .channel-name-wrapper",
       ".channel-item.active",
       ".li-chat-item.active",
-      "[class*='active'][class*='item']",
-      ".active"
+      ".active .channel-name-wrapper"
     ],
     NAME_SELECTORS: [
       "span.channel-name",
@@ -457,8 +464,8 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
       }
     }
 
-    // 3) Platform mismatch
-    if (compiledData.marketplaces) {
+    // 3) Platform mismatch (chỉ kiểm tra khi đã xác định được sàn cụ thể — KHÔNG bao giờ báo sai sàn khi đang là "general")
+    if (!context.isExternal && context.currentMarketplace && context.currentMarketplace !== "general" && compiledData.marketplaces) {
       compiledData.marketplaces.lastIndex = 0;
       let match;
       const foundPlatforms = new Set();
@@ -685,6 +692,19 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
       }
       // Ticket form: cho phép lưu, không check từ cấm/brand/sàn trên chat textarea
       return false;
+    }
+
+    // Luôn đồng bộ lại ô nhập tin nhắn đang active (tránh đọc nhầm textarea cũ đã bị Vue/React unmount khi đổi khung chat!)
+    const evTarget = reasonEvent?.target;
+    if (evTarget && evTarget.nodeType === 1) {
+      if (evTarget.tagName === "TEXTAREA") {
+        currentActiveTextarea = evTarget;
+      } else if (evTarget.isContentEditable) {
+        currentActiveTextarea = evTarget.closest?.('[contenteditable="true"]') || evTarget;
+      }
+    }
+    if (!currentActiveTextarea || !document.contains(currentActiveTextarea)) {
+      findActiveTextarea();
     }
 
     const latestVal = getChatText(currentActiveTextarea).trim();
@@ -974,26 +994,82 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
       suggestionPanel.style.transform = "";
     }
 
-    if (userSavedSize && !isMinimized) {
+    if (isHoverMode) {
+      suggestionPanel.style.width = "";
+      suggestionPanel.style.height = "";
+    } else if (userSavedSize && !isMinimized) {
       suggestionPanel.style.width = userSavedSize.width;
       suggestionPanel.style.height = userSavedSize.height;
     }
 
     const valNow = getChatText(currentActiveTextarea);
     const suggestedText = analysis.suggestedText || valNow || "";
-    const isDifferent = suggestedText !== valNow;
+    const ctxNow = getCurrentContext();
+
+    const formatLabelCap = (s) => {
+      if (!s) return "";
+      const str = String(s).trim();
+      return str.charAt(0).toUpperCase() + str.slice(1);
+    };
+
+    // Structured items for clean Apple-style hover tooltip
+    const structuredAlerts = [];
+    const seenAlertKeys = new Set();
+    const pushAlert = (type, label, word, contextHint, isCrit) => {
+      const key = `${type}|${(word || "").toLowerCase()}|${contextHint}`;
+      if (seenAlertKeys.has(key)) return;
+      seenAlertKeys.add(key);
+      structuredAlerts.push({ type, label, word: word || "", contextHint: contextHint || "", isCrit });
+    };
+
+    (analysis.forbidden || []).forEach(v => {
+      const w = typeof v === "string" ? v : (v.word || v.msg || "");
+      pushAlert("forbidden", "Từ cấm", w, "Không được phép gửi", true);
+    });
+    (analysis.brands || []).forEach(v => {
+      const w = typeof v === "string" ? v : (v.word || "");
+      const brandLabel = ctxNow.currentBrand && ctxNow.currentBrand !== "general" ? ctxNow.currentBrand : "";
+      pushAlert("brand", "Sai Brand", w, brandLabel ? `Đang chat: ${brandLabel}` : "Không khớp gian hàng", true);
+    });
+    (analysis.platforms || []).forEach(v => {
+      const w = typeof v === "string" ? v : (v.word || "");
+      const marketLabel = ctxNow.currentMarketplace && ctxNow.currentMarketplace !== "general"
+        ? formatLabelCap(ctxNow.currentMarketplace)
+        : "";
+      pushAlert("platform", "Sai sàn", w, marketLabel ? `Đang chat: ${marketLabel}` : "Không khớp sàn hiện tại", true);
+    });
+    (analysis.grammar || []).filter(g => g && g.msg && !g.msg.startsWith("Đã sửa") && !g.msg.startsWith("Đã thêm")).forEach(g => {
+      pushAlert("grammar", "Gợi ý", "", g.msg, false);
+    });
+    (analysis.typos || []).forEach(v => {
+      pushAlert("typo", "Chính tả", "", v.msg || v.word || v, false);
+    });
+
+    const hoverAlertsHtml = structuredAlerts.length
+      ? `<div class="assistant-tooltip-list">
+          ${structuredAlerts.map((item) => `
+            <div class="assistant-alert-row ${item.isCrit ? 'is-crit' : 'is-warn'}">
+              <span class="assistant-alert-tag">${escapeHtml(item.label)}</span>
+              <div class="assistant-alert-detail">
+                ${item.word ? `<span class="assistant-alert-word">${escapeHtml(item.word)}</span>` : ''}
+                ${item.contextHint ? `<span class="assistant-alert-ctx">${escapeHtml(item.contextHint)}</span>` : ''}
+              </div>
+              ${item.isCrit && item.word ? `<button type="button" class="assistant-alert-remove-btn" data-remove-word="${escapeHtml(item.word)}" title="Xóa từ này khỏi tin nhắn">Xóa</button>` : ''}
+            </div>
+          `).join("")}
+        </div>`
+      : `<div class="assistant-tooltip-ok">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+          <span>Nội dung hợp lệ, sẵn sàng gửi</span>
+        </div>`;
 
     const critKeywords = ["Từ cấm", "Sai Brand", "Sai Sàn"];
     const lines = [];
-
-    // Detect pronoun conflict
-    const pronounConflict = (analysis.grammar || []).find(g => g && g.word === "conflict_pronoun");
 
     // grammar (pronoun/mechanics/repetition)
     (analysis.grammar || []).filter(g => g && g.msg).forEach(g => {
       const isCrit = critKeywords.some(k => g.msg.toLowerCase().includes(k.toLowerCase()));
       const isProcessed = g.msg.startsWith("Đã sửa") || g.msg.startsWith("Đã thêm");
-      // TREAT ALL grammar/mechanics items as warnings by default to ensure an icon shows up
       const isWarn = true;
       lines.push({ text: g.msg, crit: isCrit, processed: isProcessed, warn: isWarn && !isProcessed });
     });
@@ -1016,10 +1092,6 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
       finalLines.push(l);
     }
 
-    // SORT BY PRIORITY:
-    // 1. Critical (crit: true) -> Priority 1
-    // 2. Processed (processed: true) -> Priority 2
-    // 3. Detected/Warn (warn: true or others) -> Priority 3
     finalLines.sort((a, b) => {
       const getP = (item) => {
         if (item.crit) return 1;
@@ -1039,7 +1111,7 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
         return `<li class="${cls}">${escapeHtml(l.text)}</li>`;
       }).join("")}
       </ul>`
-      : `<div class="assistant-empty">✅ Không phát hiện lỗi.</div>`;
+      : `<div class="assistant-empty">Không phát hiện lỗi</div>`;
 
     if (suggestedText.length > 150) {
       suggestionPanel.classList.add("assistant-wide");
@@ -1053,17 +1125,31 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
     </div>
   `;
 
-    // Simplified UI for Hover Mode (Tooltip style)
+    // Simplified UI for Hover Mode (Compact Apple Tooltip)
     suggestionPanel.className = `assistant-suggestion-panel ${isHoverMode ? 'assistant-mini-mode' : ''}`;
 
     if (isHoverMode) {
       suggestionPanel.innerHTML = `
-        <div class="assistant-panel assistant-tooltip-panel" style="padding: 12px; min-width: 280px; border-radius: 12px;">
-          <div class="assistant-panel-body" style="padding: 0;">
-            ${errorsHtml}
-          </div>
+        <div class="assistant-panel assistant-tooltip-panel">
+          ${hoverAlertsHtml}
         </div>
       `;
+
+      // Bind 1-click quick word removal buttons
+      suggestionPanel.querySelectorAll(".assistant-alert-remove-btn").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const wordToRemove = btn.getAttribute("data-remove-word");
+          if (!wordToRemove || !currentActiveTextarea) return;
+          const currentTxt = getChatText(currentActiveTextarea);
+          const escaped = wordToRemove.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+          const rx = new RegExp(`(?<!\\p{L})${escaped}(?!\\p{L})`, "giu");
+          const cleaned = currentTxt.replace(rx, "").replace(/[ \t]{2,}/g, " ").trim();
+          setChatText(currentActiveTextarea, cleaned);
+          currentActiveTextarea.focus();
+        });
+      });
     } else {
       suggestionPanel.innerHTML = `
       <div class="assistant-panel ${isMinimized ? 'assistant-minimized-state' : ''} ${isHoverMode ? 'assistant-mini-mode-inner' : ''}" style="max-height: 85vh !important; display: flex !important; flex-direction: column !important; overflow: hidden !important; min-width: 320px;">
@@ -1309,15 +1395,29 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
   }
 
   // ---------- SEND BLOCK HOOKS ----------
+  let lastEnterBlockTimestamp = 0;
+
+  function resolveEditableTarget(el) {
+    if (!el || el.nodeType !== 1) return null;
+    if (el.tagName === "TEXTAREA") return el;
+    if (el.isContentEditable) return el.closest?.('[contenteditable="true"]') || el;
+    return null;
+  }
 
   function onTextareaKeyDown(ev) {
-    if (ev.key === "Enter" && !ev.shiftKey) {
+    if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing) {
+      const editable = resolveEditableTarget(ev.target);
+      if (editable) currentActiveTextarea = editable;
+
       const blocked = enforceBlockIfNeeded(ev);
-      if (blocked) return;
+      if (blocked) {
+        lastEnterBlockTimestamp = Date.now();
+        return;
+      }
 
       // If not blocked, check if message sent (cleared) after a short delay
       setTimeout(() => {
-        const val = getChatText(ev.target).trim();
+        const val = getChatText(editable || ev.target).trim();
         if (!val) hideUI();
       }, 300);
     }
@@ -1549,8 +1649,16 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
 
   // ---------- CONFIG & CACHE ----------
 
+  let lastConfigFingerprint = "";
+
   function updateCachedConfig(config) {
     if (!config) return;
+    // Chống biên dịch lại regex & spam console khi config không thay đổi
+    try {
+      const fp = JSON.stringify(config);
+      if (fp === lastConfigFingerprint && cachedConfig) return;
+      lastConfigFingerprint = fp;
+    } catch (e) {}
     cachedConfig = config;
 
     const createRegex = (list) => {
@@ -1776,7 +1884,13 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
 
       let activeItem = null;
       for (const selector of CONFIG.ACTIVE_ITEM_SELECTORS) {
-        activeItem = document.querySelector(selector);
+        const candidates = document.querySelectorAll(selector);
+        for (const el of candidates) {
+          // Tuyệt đối không lấy nhầm menu điều hướng trái (.main-menu / nav) hoặc tab lọc
+          if (el.closest('.main-menu, .navigation-main, .header-navbar, .nav-tabs')) continue;
+          activeItem = el;
+          break;
+        }
         if (activeItem) break;
       }
 
@@ -1815,16 +1929,38 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
           currentBrand = resolved.currentBrand;
           currentMarketplace = resolved.currentMarketplace;
         }
+
+        // Nhận diện sàn từ icon logo <img> bên trong activeItem (rất quan trọng trên tab "All" của admin.onpoint.vn!)
+        if (currentMarketplace === "general") {
+          const imgs = activeItem.querySelectorAll('img');
+          for (const img of imgs) {
+            const hint = `${img.getAttribute('src') || ''} ${img.getAttribute('alt') || ''} ${img.className || ''}`.toLowerCase();
+            if (hint.includes('shopee') || hint.includes('spe')) { currentMarketplace = 'shopee'; break; }
+            if (hint.includes('lazada') || hint.includes('lzd')) { currentMarketplace = 'lazada'; break; }
+            if (hint.includes('tiktok') || hint.includes('tts')) { currentMarketplace = 'tiktok'; break; }
+            if (hint.includes('tiki')) { currentMarketplace = 'tiki'; break; }
+          }
+        }
       }
 
-      // Fallback bổ sung cho admin.onpoint.vn: kiểm tra các tab sàn nếu không thấy active item
+      // Fallback 1: kiểm tra URL (VD: /live_chat/shopee/..., /live_chat/tiktok/..., /live_chat/lazada/...)
       if (currentMarketplace === "general") {
-        const activeTab = document.querySelector(".ant-tabs-tab-active, .tab-item.active, .nav-link.active");
+        const pathLower = window.location.pathname.toLowerCase();
+        if (pathLower.includes('/shopee')) currentMarketplace = 'shopee';
+        else if (pathLower.includes('/lazada')) currentMarketplace = 'lazada';
+        else if (pathLower.includes('/tiktok')) currentMarketplace = 'tiktok';
+        else if (pathLower.includes('/tiki')) currentMarketplace = 'tiki';
+      }
+
+      // Fallback 2: kiểm tra các tab sàn đang active trên admin.onpoint.vn
+      if (currentMarketplace === "general") {
+        const activeTab = document.querySelector(".ant-tabs-tab-active, .tab-item.active, .nav-link.active, .btn-primary.active");
         if (activeTab) {
           const tabText = activeTab.textContent.toLowerCase();
           if (tabText.includes("shopee")) currentMarketplace = "shopee";
           else if (tabText.includes("lazada")) currentMarketplace = "lazada";
           else if (tabText.includes("tiktok")) currentMarketplace = "tiktok";
+          else if (tabText.includes("tiki")) currentMarketplace = "tiki";
         }
       }
     }
@@ -1999,8 +2135,7 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
     element.dataset.assistantAttached = "true";
 
     element.addEventListener("input", handleInput);
-    // Use bubble phase (default) to allow other extensions (like ProKey) to process keys first or concurrently.
-    element.addEventListener("keydown", onTextareaKeyDown);
+    // Enter blocking is handled centrally at window capture phase (earlier than any Vue/React handler)
   }
 
   // ---------- DISPLAY MODE & EYE CARE SYSTEM ----------
@@ -2313,7 +2448,7 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
     cachedCleanPaste = data.cleanPaste !== false;
   });
 
-  // Hotkey Alt + Shift + D to toggle Day / Night Mode
+  // Hotkey Alt + Shift + D (Day/Night) & Alt + M / Ctrl + Space (Quick Macro Spotlight)
   window.addEventListener("keydown", (e) => {
     if (e.altKey && e.shiftKey && (e.code === "KeyD" || e.key === "D" || e.key === "d")) {
       chrome.storage.sync.get(['themeMode', 'dimmerValue'], (data) => {
@@ -2322,11 +2457,32 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
         const currentDimmer = data.dimmerValue || 100;
         chrome.storage.sync.set({ themeMode: nextMode }, () => {
           applyDisplayMode(nextMode, currentDimmer);
-          showThemeToast(nextMode === 'dark' ? 'Đã bật Chế độ Ban Đêm 🌙' : 'Đã bật Chế độ Ban Ngày ☀️');
+          showThemeToast(nextMode === 'dark' ? 'Đã bật Chế độ Ban Đêm' : 'Đã bật Chế độ Ban Ngày');
         });
       });
+      return;
     }
-  });
+
+    const hk = userMacroHotkey || { altKey: true, ctrlKey: false, shiftKey: false, code: 'KeyM' };
+    const isCustomMacroHotkey =
+      e.code === hk.code &&
+      Boolean(e.altKey) === Boolean(hk.altKey) &&
+      Boolean(e.ctrlKey) === Boolean(hk.ctrlKey) &&
+      Boolean(e.shiftKey) === Boolean(hk.shiftKey) &&
+      !e.metaKey;
+    const isCtrlSpace = e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey && e.code === "Space";
+    if (isCustomMacroHotkey || isCtrlSpace) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (macroSearchOverlay && macroSearchOverlay.style.display === "block") {
+        closeMacroSearchOverlay();
+        currentActiveTextarea?.focus?.();
+      } else {
+        const triggerBtn = document.querySelector(".assistant-quick-macro-trigger") || currentActiveTextarea || document.body;
+        openMacroSearchOverlay(triggerBtn);
+      }
+    }
+  }, true);
 
   // ---------- INIT ----------
 
@@ -2420,8 +2576,10 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
 
   let lastConfigFetchTime = 0;
   function checkAutoReloadConfig() {
+    // Chỉ chạy ở frame chính (tránh iframe spam) và giãn chu kỳ lên 5 phút (background alarm cũng tự đồng bộ)
+    if (window !== window.top) return;
     const now = Date.now();
-    if (now - lastConfigFetchTime > 15000) {
+    if (now - lastConfigFetchTime > 300000) {
       lastConfigFetchTime = now;
       try {
         if (typeof chrome !== 'undefined' && chrome.runtime?.id) {
@@ -2831,37 +2989,51 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
     if (!text || text.trim().length === 0) {
       statusPill.classList.remove("pulse", "pulse-green", "minor", "perfect", "critical");
       statusPill.style.display = "none";
-      statusPill.innerHTML = ""; // Clear content to prevent sizing artifacts
+      statusPill.innerHTML = "";
       return;
     }
 
-    // Reset classes for active states
     statusPill.classList.remove("pulse", "pulse-green", "minor", "perfect", "critical");
-    statusPill.style.display = "flex";
-    statusPill.innerHTML = "";
+    statusPill.style.display = "inline-flex";
 
-    // 2. Critical Errors (Highest Priority - Red)
-    // If any critical error is found, we show it and STOP (return) to avoid yellow override
-    if (analysis.forbidden?.length > 0) {
-      statusPill.innerHTML = `⚠️ CÓ TỪ CẤM`;
-      statusPill.classList.add("pulse", "critical");
+    const alertIco = `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>`;
+    const warnIco = `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>`;
+    const okIco = `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+
+    const forbiddenCount = analysis.forbidden?.length || 0;
+    const brandCount = analysis.brands?.length || 0;
+    const platformCount = analysis.platforms?.length || 0;
+    const totalCrit = forbiddenCount + brandCount + platformCount;
+
+    // 2. Critical Errors — show exact offending word directly on pill (no hover required)
+    if (totalCrit > 0) {
+      statusPill.classList.add("critical");
+      if (totalCrit === 1) {
+        let label = "";
+        let word = "";
+        if (forbiddenCount > 0) {
+          label = "Từ cấm";
+          word = analysis.forbidden[0]?.word || analysis.forbidden[0] || "";
+        } else if (brandCount > 0) {
+          label = "Sai Brand";
+          word = analysis.brands[0]?.word || analysis.brands[0] || "";
+        } else {
+          label = "Sai sàn";
+          word = analysis.platforms[0]?.word || analysis.platforms[0] || "";
+        }
+        const shortWord = String(word).length > 18 ? String(word).slice(0, 17) + "…" : String(word);
+        statusPill.innerHTML = `${alertIco}<span>${label}${shortWord ? ` · <strong>${escapeHtml(shortWord)}</strong>` : ""}</span>`;
+      } else {
+        const cats = [];
+        if (forbiddenCount > 0) cats.push("Từ cấm");
+        if (brandCount > 0) cats.push("Sai Brand");
+        if (platformCount > 0) cats.push("Sai sàn");
+        statusPill.innerHTML = `${alertIco}<span>${totalCrit} lỗi · ${cats.join(", ")}</span>`;
+      }
       return;
     }
 
-    if (analysis.brands?.length > 0) {
-      statusPill.innerHTML = `⚠️ SAI BRAND`;
-      statusPill.classList.add("pulse", "critical");
-      return;
-    }
-
-    if (analysis.platforms?.length > 0) {
-      statusPill.innerHTML = `⚠️ SAI SÀN`;
-      statusPill.classList.add("pulse", "critical");
-      return;
-    }
-
-    // 3. Minor Errors (Only if there are REAL grammar warnings or typo/formatting issues)
-    // We ignore if it's just a slight difference in punctuation/spacing
+    // 3. Minor Warnings
     const hasWarnings = (analysis.grammar || []).some(g => g && g.msg && !g.msg.startsWith("Đã sửa") && !g.msg.startsWith("Đã thêm"));
     const cleanSuggested = (analysis.suggestedText || "").replace(/[.,!?\s]/g, "");
     const cleanCurrent = (text || "").replace(/[.,!?\s]/g, "");
@@ -2869,12 +3041,11 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
 
     if (hasWarnings || analysis.typos?.length > 0 || isActuallyDifferent) {
       statusPill.classList.add("minor");
-      statusPill.innerHTML = "📝 KIỂM TRA LẠI";
-    }
-    // 4. Perfect State (Everything good - Green)
-    else {
-      statusPill.classList.add("perfect", "pulse-green");
-      statusPill.innerHTML = "✨ QUÁ TUYỆT VỜI";
+      statusPill.innerHTML = `${warnIco}<span>Kiểm tra lại</span>`;
+    } else {
+      // 4. Clean / Valid
+      statusPill.classList.add("perfect");
+      statusPill.innerHTML = `${okIco}<span>Hợp lệ</span>`;
     }
   }
 
@@ -2892,6 +3063,116 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
     });
   } catch (e) {}
 
+  let spotlightCurrentMacros = [];
+  let spotlightSelectedIdx = 0;
+
+  function closeMacroSearchOverlay() {
+    if (macroSearchOverlay) macroSearchOverlay.style.display = "none";
+    if (macroFullPreview) macroFullPreview.style.display = "none";
+  }
+
+  function selectAndInsertMacro(m, plainText) {
+    if (!m) return;
+    insertMacroToActiveElement(plainText);
+    closeMacroSearchOverlay();
+
+    // Increment usage count
+    m.useCount = (m.useCount || 0) + 1;
+    chrome.storage.sync.get(['macroAuthToken'], (stData) => {
+      if (stData.macroAuthToken && m._id) {
+        fetch(`${MACRO_API_BASE_URL}/macros/${m._id}/increment-usage`, {
+          method: 'PUT',
+          headers: { 'Authorization': `Bearer ${stData.macroAuthToken}` }
+        }).catch(() => {});
+      }
+    });
+  }
+
+  function updateSpotlightPreview(idx) {
+    if (!macroSearchOverlay) return;
+    const previewWrap = macroSearchOverlay.querySelector("#macro-spotlight-preview");
+    const items = macroSearchOverlay.querySelectorAll(".macro-search-item");
+    if (!previewWrap) return;
+
+    if (!spotlightCurrentMacros.length || idx < 0 || idx >= spotlightCurrentMacros.length) {
+      previewWrap.innerHTML = `
+        <div class="macro-preview-empty">
+          <span>Chọn một mẫu bên trái để xem nội dung đầy đủ</span>
+        </div>
+      `;
+      return;
+    }
+
+    spotlightSelectedIdx = idx;
+    items.forEach((el, i) => el.classList.toggle("is-selected", i === idx));
+
+    const entry = spotlightCurrentMacros[idx];
+    const m = entry.macro;
+    const categoryName = (m.category && m.category.name) ? m.category.name : (m.category || "Chưa phân loại");
+    const useCount = Number(m.useCount || 0).toLocaleString('vi-VN');
+
+    previewWrap.innerHTML = `
+      <div class="macro-preview-head">
+        <div class="macro-preview-meta">
+          <span class="macro-preview-cat">${escapeHtml(categoryName)}</span>
+          <span class="macro-preview-uses">${useCount} lượt dùng</span>
+        </div>
+        <h4 class="macro-preview-title">${escapeHtml(m.title)}</h4>
+      </div>
+      <div class="macro-preview-body">
+        <div class="m-content">${entry.richHtml}</div>
+      </div>
+      <div class="macro-preview-footer">
+        <div class="macro-hotkey-bar">
+          <span><kbd>↑</kbd><kbd>↓</kbd> Chọn</span>
+          <span><kbd>Enter</kbd> Chèn</span>
+          <span><kbd>Esc</kbd> Đóng</span>
+        </div>
+        <button type="button" class="macro-insert-btn" id="macro-preview-insert-btn">Chèn vào chat</button>
+      </div>
+    `;
+
+    const insertBtn = previewWrap.querySelector("#macro-preview-insert-btn");
+    if (insertBtn) {
+      insertBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        selectAndInsertMacro(m, entry.plainText);
+      });
+    }
+  }
+
+  function makeMacroResizable(overlayEl, handleEl) {
+    if (!overlayEl || !handleEl) return;
+    handleEl.addEventListener("mousedown", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const startX = e.clientX;
+      const startY = e.clientY;
+      const startW = overlayEl.offsetWidth;
+      const startH = overlayEl.offsetHeight;
+
+      const onMove = (ev) => {
+        const maxW = Math.min(980, window.innerWidth - 24);
+        const maxH = Math.min(740, window.innerHeight - 24);
+        const nextW = Math.max(540, Math.min(maxW, startW + (ev.clientX - startX)));
+        const nextH = Math.max(340, Math.min(maxH, startH + (ev.clientY - startY)));
+        overlayEl.style.width = `${nextW}px`;
+        overlayEl.style.height = `${nextH}px`;
+      };
+
+      const onUp = () => {
+        document.removeEventListener("mousemove", onMove);
+        document.removeEventListener("mouseup", onUp);
+        const savedSize = { width: overlayEl.style.width, height: overlayEl.style.height };
+        userSavedMacroSize = savedSize;
+        chrome.storage.sync.set({ macroPanelSize: savedSize });
+      };
+
+      document.addEventListener("mousemove", onMove);
+      document.addEventListener("mouseup", onUp);
+    });
+  }
+
   function openMacroSearchOverlay(triggerEl) {
     cachedMacrosList = null; // Force fresh fetch on open to reflect new channel mappings instantly
     cachedBrandContext = null;
@@ -2900,18 +3181,96 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
       macroSearchOverlay = document.createElement("div");
       macroSearchOverlay.id = "assistant-macro-overlay";
       macroSearchOverlay.innerHTML = `
-        <div class="macro-search-container">
-          <div class="macro-drag-handle"></div>
-          <input type="text" id="macro-search-input" placeholder="Tìm macro nhanh..." />
-          <div id="macro-search-results"></div>
+        <div class="macro-spotlight-shell">
+          <div class="macro-spotlight-header" title="Kéo để di chuyển • Nhấp đúp để đặt lại kích thước">
+            <svg class="macro-search-ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="text" id="macro-search-input" placeholder="Tìm mẫu câu nhanh..." autocomplete="off" />
+            <span id="macro-search-count" class="macro-search-count"></span>
+            <button type="button" id="macro-spotlight-close" class="macro-spotlight-close" title="Đóng (Esc)" aria-label="Đóng">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
+          </div>
+          <div class="macro-spotlight-body">
+            <div class="macro-spotlight-list-col">
+              <div id="macro-search-results"></div>
+            </div>
+            <div id="macro-spotlight-preview" class="macro-spotlight-preview-col"></div>
+          </div>
+          <div class="macro-resize-handle" title="Kéo để thay đổi kích thước"></div>
         </div>
       `;
       document.body.appendChild(macroSearchOverlay);
-      makeDraggable(macroSearchOverlay, ".macro-drag-handle", 'macroPanelPos');
+      makeDraggable(macroSearchOverlay, ".macro-spotlight-header", 'macroPanelPos');
+      makeMacroResizable(macroSearchOverlay, macroSearchOverlay.querySelector(".macro-resize-handle"));
+
+      // Nhấp đúp thanh tiêu đề để khôi phục vị trí & kích thước mặc định (bên phải, không che tin nhắn khách)
+      const headerEl = macroSearchOverlay.querySelector(".macro-spotlight-header");
+      headerEl?.addEventListener("dblclick", (e) => {
+        if (e.target.tagName === "INPUT" || e.target.closest("button")) return;
+        const defW = Math.min(640, window.innerWidth - 24);
+        const defH = Math.min(440, window.innerHeight - 24);
+        const defLeft = Math.max(12, window.innerWidth - defW - 16);
+        const defTop = Math.max(108, Math.min(window.innerHeight - defH - 120, 175));
+        macroSearchOverlay.style.width = `${defW}px`;
+        macroSearchOverlay.style.height = `${defH}px`;
+        macroSearchOverlay.style.left = `${defLeft}px`;
+        macroSearchOverlay.style.top = `${defTop}px`;
+        userSavedMacroSize = null;
+        userSavedMacroPosition = null;
+        chrome.storage.sync.remove(['macroPanelSize', 'macroPanelPos']);
+      });
+
+      const closeBtn = macroSearchOverlay.querySelector("#macro-spotlight-close");
+      closeBtn?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        closeMacroSearchOverlay();
+      });
 
       const input = macroSearchOverlay.querySelector("#macro-search-input");
       input.addEventListener("input", (e) => {
         renderLiveSearchResults(e.target.value);
+      });
+
+      // Keyboard navigation: ArrowUp / ArrowDown / Enter / Esc
+      input.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          e.stopPropagation();
+          closeMacroSearchOverlay();
+          return;
+        }
+        if (e.key === "ArrowDown") {
+          e.preventDefault();
+          if (spotlightCurrentMacros.length > 0) {
+            const next = (spotlightSelectedIdx + 1) % spotlightCurrentMacros.length;
+            updateSpotlightPreview(next);
+            const activeRow = macroSearchOverlay.querySelectorAll(".macro-search-item")[next];
+            activeRow?.scrollIntoView({ block: "nearest" });
+          }
+          return;
+        }
+        if (e.key === "ArrowUp") {
+          e.preventDefault();
+          if (spotlightCurrentMacros.length > 0) {
+            const prev = (spotlightSelectedIdx - 1 + spotlightCurrentMacros.length) % spotlightCurrentMacros.length;
+            updateSpotlightPreview(prev);
+            const activeRow = macroSearchOverlay.querySelectorAll(".macro-search-item")[prev];
+            activeRow?.scrollIntoView({ block: "nearest" });
+          }
+          return;
+        }
+        if (e.key === "Enter") {
+          e.preventDefault();
+          e.stopPropagation();
+          const entry = spotlightCurrentMacros[spotlightSelectedIdx];
+          if (entry) selectAndInsertMacro(entry.macro, entry.plainText);
+        }
       });
 
       // Prevent closing when clicking inside
@@ -2921,51 +3280,38 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
       document.addEventListener("mousedown", (e) => {
         if (macroSearchOverlay && macroSearchOverlay.style.display === "block") {
           if (!macroSearchOverlay.contains(e.target)) {
-            macroSearchOverlay.style.display = "none";
-            if (macroFullPreview) macroFullPreview.style.display = "none";
+            closeMacroSearchOverlay();
           }
         }
       });
-
-      // Create Full Preview Container
-      macroFullPreview = document.createElement("div");
-      macroFullPreview.id = "assistant-macro-full-preview";
-      macroFullPreview.innerHTML = `<div class="preview-inner"></div>`;
-      document.body.appendChild(macroFullPreview);
-
-      // Keep preview open when hovering it
-      macroFullPreview.addEventListener("mouseenter", () => {
-        if (macroHideTimer) clearTimeout(macroHideTimer);
-      });
-      macroFullPreview.addEventListener("mouseleave", () => {
-        macroHideTimer = setTimeout(() => {
-          macroFullPreview.style.display = "none";
-        }, 300);
-      });
     }
 
-    const rect = triggerEl.getBoundingClientRect();
+    const rect = triggerEl && triggerEl.getBoundingClientRect
+      ? triggerEl.getBoundingClientRect()
+      : { left: window.innerWidth / 2 - 340, top: window.innerHeight / 2 - 220, bottom: window.innerHeight / 2 };
     macroSearchOverlay.style.display = "block";
 
-    if (userSavedMacroPosition) {
-      macroSearchOverlay.style.top = userSavedMacroPosition.top;
-      macroSearchOverlay.style.left = userSavedMacroPosition.left;
-    } else {
-      // Smart Left positioning
-      let left = rect.left;
-      if (left + 480 > window.innerWidth) {
-        left = window.innerWidth - 500;
-      }
-      macroSearchOverlay.style.left = `${Math.max(10, left)}px`;
+    // Apply saved size (mặc định 640x440 gọn gàng)
+    const desiredW = userSavedMacroSize?.width ? parseInt(userSavedMacroSize.width, 10) : 640;
+    const desiredH = userSavedMacroSize?.height ? parseInt(userSavedMacroSize.height, 10) : 440;
+    const clampedW = Math.max(520, Math.min(desiredW || 640, window.innerWidth - 24));
+    const clampedH = Math.max(340, Math.min(desiredH || 440, window.innerHeight - 24));
+    macroSearchOverlay.style.width = `${clampedW}px`;
+    macroSearchOverlay.style.height = `${clampedH}px`;
 
-      // Smart Top positioning (Above or Below)
-      const estimatedHeight = 420;
-      if (rect.top > estimatedHeight) {
-        macroSearchOverlay.style.top = `${rect.top - estimatedHeight - 10}px`;
-      } else {
-        macroSearchOverlay.style.top = `${rect.bottom + 10}px`;
-      }
+    // Mặc định neo sang bên phải màn hình để KHÔNG che tin nhắn khách hàng ở giữa/trái
+    let left, top;
+    if (userSavedMacroPosition) {
+      left = parseInt(userSavedMacroPosition.left, 10) || 20;
+      top = parseInt(userSavedMacroPosition.top, 10) || 20;
+    } else {
+      left = window.innerWidth - clampedW - 16;
+      top = Math.max(108, Math.min(window.innerHeight - clampedH - 120, 175));
     }
+    left = Math.max(12, Math.min(left, window.innerWidth - clampedW - 12));
+    top = Math.max(12, Math.min(top, window.innerHeight - clampedH - 12));
+    macroSearchOverlay.style.left = `${left}px`;
+    macroSearchOverlay.style.top = `${top}px`;
 
     const input = macroSearchOverlay.querySelector("#macro-search-input");
     input.value = "";
@@ -3205,84 +3551,67 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
     const MAX_DISPLAY = 20;
     const displayMacros = filteredMacros.slice(0, MAX_DISPLAY);
 
-    displayMacros.forEach(m => {
+    spotlightCurrentMacros = [];
+    const countBadge = macroSearchOverlay.querySelector("#macro-search-count");
+    if (countBadge) {
+      countBadge.textContent = filteredMacros.length > 0 ? `${filteredMacros.length} mẫu` : "";
+    }
+
+    const starOutlineSvg = `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>`;
+    const starFilledSvg = `<svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>`;
+
+    displayMacros.forEach((m, idx) => {
       const plainText = extractTextFromContent(m.content);
       const richHtml = renderMacroAsHtml(m.content);
+      spotlightCurrentMacros.push({ macro: m, plainText, richHtml });
+
       const div = document.createElement("div");
       div.className = "macro-search-item";
 
       const categoryName = (m.category && m.category.name) ? m.category.name : (m.category || "Chưa phân loại");
-
-      let catClass = "m-category-tag";
-      const catLower = categoryName.toLowerCase();
-      if (catLower.includes("hủy") || catLower.includes("khiếu nại") || catLower.includes("cảnh báo") || catLower.includes("vat")) {
-        catClass += " cat-warning";
-      } else if (catLower.includes("macro chung") || catLower.includes("chào") || catLower.includes("cảm ơn") || catLower.includes("đồng cảm")) {
-        catClass += " cat-general";
-      }
-
       const titleHighlighted = highlightSearchKeyword(m.title, q);
-      const snippetText = getSnippetWithContext(plainText, q, 80);
+      const snippetText = getSnippetWithContext(plainText, q, 72);
       const snippetHighlighted = highlightSearchKeyword(snippetText, q);
-
-      const useCount = Number(m.useCount || 0);
-      const formattedUseCount = useCount.toLocaleString('vi-VN');
+      const useCount = Number(m.useCount || 0).toLocaleString('vi-VN');
 
       const uTime = m.updatedAt ? new Date(m.updatedAt).getTime() : 0;
       const cTime = m.createdAt ? new Date(m.createdAt).getTime() : 0;
       const latestTime = Math.max(isNaN(uTime) ? 0 : uTime, isNaN(cTime) ? 0 : cTime);
       const isNew = latestTime > 0 && (Date.now() - latestTime >= -86400000) && (Date.now() - latestTime <= 7 * 24 * 60 * 60 * 1000);
-      const newTagHtml = isNew ? `<span style="background: #ffe4e6; color: #e11d48; border: 1px solid #fecdd3; font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 9999px; text-transform: uppercase; margin-left: 6px; display: inline-flex; align-items: center; gap: 3px; vertical-align: middle; line-height: 1.2;" title="Nội dung mới trong vòng 7 ngày"><span style="width: 5px; height: 5px; border-radius: 50%; background: #e11d48; display: inline-block;"></span>NEW</span>` : '';
+      const newTagHtml = isNew ? `<span class="macro-new-label" title="Cập nhật trong 7 ngày gần đây">Mới</span>` : '';
 
       div.innerHTML = `
-        <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px;">
-          <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-            <div class="${catClass}">
-              <svg style="width: 10px; height: 10px; opacity: 0.75;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
-              </svg>
-              <span>${escapeHtml(categoryName)}</span>
-            </div>
-            <span class="m-use-count" title="Số lượt đã sử dụng mẫu này">🔥 ${formattedUseCount} lượt dùng</span>
-          </div>
-          <div style="display: flex; align-items: center; gap: 4px;">
-            <button class="macro-star-btn ${m.isStarred ? 'starred' : ''}" title="${m.isStarred ? 'Bỏ đánh sao' : 'Đánh sao yêu thích'}" type="button">
-              ${m.isStarred ? '⭐' : '☆'}
+        <div class="macro-item-top">
+          <span class="macro-item-cat">${escapeHtml(categoryName)}</span>
+          <div class="macro-item-right">
+            <span class="macro-item-uses" title="Số lượt đã dùng">${useCount}</span>
+            <button class="macro-star-btn ${m.isStarred ? 'starred' : ''}" title="${m.isStarred ? 'Bỏ yêu thích' : 'Ghim yêu thích'}" type="button">
+              ${m.isStarred ? starFilledSvg : starOutlineSvg}
             </button>
-            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="opacity: 0.2"><polyline points="9 18 15 12 9 6"></polyline></svg>
           </div>
         </div>
-        <strong>${titleHighlighted}${newTagHtml}</strong>
-        <p>${snippetHighlighted}</p>
+        <div class="macro-item-title">${titleHighlighted}${newTagHtml}</div>
+        <p class="macro-item-snippet">${snippetHighlighted}</p>
       `;
 
       const starBtn = div.querySelector('.macro-star-btn');
       if (starBtn) {
         starBtn.addEventListener('click', async (e) => {
-          e.stopPropagation(); // Stop macro selection
+          e.stopPropagation();
           e.preventDefault();
           starBtn.blur();
           const mIdStr = m._id ? m._id.toString() : '';
           m.isStarred = !m.isStarred;
-          starBtn.innerHTML = m.isStarred ? '⭐' : '☆';
-          starBtn.title = m.isStarred ? 'Bỏ đánh sao' : 'Đánh sao yêu thích';
-          if (m.isStarred) {
-            starBtn.classList.add('starred');
-          } else {
-            starBtn.classList.remove('starred');
-          }
+          starBtn.innerHTML = m.isStarred ? starFilledSvg : starOutlineSvg;
+          starBtn.title = m.isStarred ? 'Bỏ yêu thích' : 'Ghim yêu thích';
+          starBtn.classList.toggle('starred', m.isStarred);
 
-          // Save to local chrome storage sync immediately
           chrome.storage.sync.get(['macroAuthToken', 'starredMacroIds'], async (stData) => {
             const set = new Set(Array.isArray(stData.starredMacroIds) ? stData.starredMacroIds : []);
-            if (m.isStarred) {
-              set.add(mIdStr);
-            } else {
-              set.delete(mIdStr);
-            }
+            if (m.isStarred) set.add(mIdStr);
+            else set.delete(mIdStr);
             chrome.storage.sync.set({ starredMacroIds: Array.from(set) });
 
-            // Sync API with backend server in background
             try {
               await fetch(`${MACRO_API_BASE_URL}/users/favorites/toggle`, {
                 method: 'POST',
@@ -3296,7 +3625,6 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
               console.error('Lỗi khi đồng bộ mẫu yêu thích lên server:', err);
             }
 
-            // Re-render live search instantly
             const curInput = macroSearchOverlay.querySelector("#macro-search-input");
             renderLiveSearchResults(curInput ? curInput.value : "");
           });
@@ -3304,66 +3632,21 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
       }
 
       div.addEventListener("mouseenter", () => {
-        if (macroHideTimer) clearTimeout(macroHideTimer);
-        if (macroFullPreview) {
-          const inner = macroFullPreview.querySelector(".preview-inner");
-          if (inner) {
-            inner.innerHTML = `
-              <strong>${escapeHtml(m.title)}</strong>
-              <div class="m-content">${richHtml}</div>
-            `;
-          }
-          macroFullPreview.style.display = "block";
-
-          // Smart positioning
-          const itemRect = div.getBoundingClientRect();
-          const overlayRect = macroSearchOverlay.getBoundingClientRect();
-
-          let left = overlayRect.right + 12;
-          if (left + 420 > window.innerWidth) {
-            left = overlayRect.left - 422;
-          }
-
-          const previewHeight = macroFullPreview.offsetHeight || 380;
-          let top = itemRect.top + (itemRect.height / 2) - (previewHeight / 2);
-          const minTop = 20;
-          const maxTop = window.innerHeight - previewHeight - 20;
-          top = Math.max(minTop, Math.min(top, maxTop));
-
-          macroFullPreview.style.left = `${Math.max(10, left)}px`;
-          macroFullPreview.style.top = `${top}px`;
-        }
-      });
-
-      div.addEventListener("mouseleave", () => {
-        macroHideTimer = setTimeout(() => {
-          if (macroFullPreview) macroFullPreview.style.display = "none";
-        }, 300);
+        updateSpotlightPreview(idx);
       });
 
       div.addEventListener("click", () => {
-        insertMacroToActiveElement(plainText);
-        macroSearchOverlay.style.display = "none";
-        if (macroFullPreview) macroFullPreview.style.display = "none";
-        
-        // Increment usage count
-        m.useCount = (m.useCount || 0) + 1;
-        chrome.storage.sync.get(['macroAuthToken'], (stData) => {
-          if (stData.macroAuthToken) {
-            fetch(`${MACRO_API_BASE_URL}/macros/${m._id}/increment-usage`, {
-              method: 'PUT',
-              headers: { 'Authorization': `Bearer ${stData.macroAuthToken}` }
-            }).catch(() => {});
-          }
-        });
+        selectAndInsertMacro(m, plainText);
       });
       resultsDiv.appendChild(div);
     });
 
+    updateSpotlightPreview(spotlightCurrentMacros.length > 0 ? 0 : -1);
+
     if (filteredMacros.length > MAX_DISPLAY) {
       const footerInfo = document.createElement("div");
-      footerInfo.style.cssText = "text-align: center; padding: 10px 6px; font-size: 11px; color: #94a3b8; font-weight: 600; border-top: 1px dashed rgba(0,0,0,0.06); margin-top: 6px; user-select: none;";
-      footerInfo.textContent = `Hiển thị Top 20 / ${filteredMacros.length} kết quả (nhập từ khóa để thu hẹp tìm kiếm)`;
+      footerInfo.className = "macro-list-more-hint";
+      footerInfo.textContent = `Hiển thị ${MAX_DISPLAY} / ${filteredMacros.length} mẫu — nhập thêm từ khóa để lọc`;
       resultsDiv.appendChild(footerInfo);
     }
   }
@@ -3636,15 +3919,26 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
   document.addEventListener("mousedown", onGlobalMouseDownCapture, true);
   document.addEventListener("click", onGlobalClickCapture, true);
   document.addEventListener("submit", onFormSubmit, true);
-  // Absoulte block: capture Enter at document level for any textarea
-  document.addEventListener("keydown", (e) => {
-    const el = e.target;
-    if (el && (el.tagName === "TEXTAREA" || el.isContentEditable)) {
-      if (e.key === "Enter" && !e.shiftKey) {
+  // Absolute block: capture Enter at window level (earliest phase, before Vue/React handlers)
+  window.addEventListener("keydown", (e) => {
+    const editable = resolveEditableTarget(e.target);
+    if (editable) {
+      if ((e.key === "Enter" && !e.shiftKey) || e.key === "Escape") {
         onTextareaKeyDown(e);
       }
     }
   }, true);
+
+  // Chặn luôn keypress & keyup của phím Enter vừa bị block (phòng trường hợp trang dùng @keyup.enter để gửi tin)
+  const blockFollowupEnterEvent = (e) => {
+    if (e.key === "Enter" && !e.shiftKey && Date.now() - lastEnterBlockTimestamp < 800) {
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+    }
+  };
+  window.addEventListener("keypress", blockFollowupEnterEvent, true);
+  window.addEventListener("keyup", blockFollowupEnterEvent, true);
 
   // Auto-hide when clicking outside
   document.addEventListener("mousedown", (e) => {

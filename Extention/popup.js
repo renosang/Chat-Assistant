@@ -418,4 +418,93 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     });
   }
+
+  // --- CUSTOM MACRO HOTKEY RECORDER ---
+  const btnRecordMacroHotkey = document.getElementById('btnRecordMacroHotkey');
+  const macroHotkeyCaps = document.getElementById('macroHotkeyCaps');
+  let isRecordingHotkey = false;
+  let savedMacroHotkey = { altKey: true, ctrlKey: false, shiftKey: false, code: 'KeyM', label: 'Alt + M' };
+
+  function formatKeyCodeLabel(code) {
+    if (!code) return '';
+    if (code.startsWith('Key')) return code.slice(3);
+    if (code.startsWith('Digit')) return code.slice(5);
+    if (code === 'Space') return 'Space';
+    if (code === 'Slash') return '/';
+    if (code === 'Backquote') return '`';
+    return code;
+  }
+
+  function renderHotkeyCaps(hk) {
+    if (!macroHotkeyCaps) return;
+    const parts = [];
+    if (hk.ctrlKey) parts.push('Ctrl');
+    if (hk.altKey) parts.push('Alt');
+    if (hk.shiftKey) parts.push('Shift');
+    const mainKey = formatKeyCodeLabel(hk.code);
+    if (mainKey) parts.push(mainKey);
+    macroHotkeyCaps.innerHTML = parts.map(p => `<kbd>${p}</kbd>`).join('');
+  }
+
+  chrome.storage.sync.get(['macroHotkey'], (data) => {
+    if (data.macroHotkey && data.macroHotkey.code) {
+      savedMacroHotkey = data.macroHotkey;
+    }
+    renderHotkeyCaps(savedMacroHotkey);
+  });
+
+  if (btnRecordMacroHotkey) {
+    btnRecordMacroHotkey.addEventListener('click', () => {
+      if (isRecordingHotkey) {
+        isRecordingHotkey = false;
+        btnRecordMacroHotkey.classList.remove('is-recording');
+        renderHotkeyCaps(savedMacroHotkey);
+        return;
+      }
+      isRecordingHotkey = true;
+      btnRecordMacroHotkey.classList.add('is-recording');
+      if (macroHotkeyCaps) macroHotkeyCaps.textContent = 'Nhấn tổ hợp phím...';
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (!isRecordingHotkey) return;
+      e.preventDefault();
+      e.stopPropagation();
+
+      if (e.key === 'Escape') {
+        isRecordingHotkey = false;
+        btnRecordMacroHotkey.classList.remove('is-recording');
+        renderHotkeyCaps(savedMacroHotkey);
+        return;
+      }
+
+      // Bỏ qua nếu chỉ bấm phím bổ trợ đơn lẻ
+      if (['Control', 'Alt', 'Shift', 'Meta'].includes(e.key)) return;
+
+      const isFnKey = /^F([1-9]|1[0-2])$/.test(e.code);
+      if (!e.altKey && !e.ctrlKey && !e.shiftKey && !isFnKey) {
+        if (macroHotkeyCaps) macroHotkeyCaps.textContent = 'Cần kèm Alt/Ctrl hoặc F1-F12';
+        return;
+      }
+
+      const nextHk = {
+        altKey: e.altKey,
+        ctrlKey: e.ctrlKey,
+        shiftKey: e.shiftKey,
+        code: e.code,
+        label: [
+          e.ctrlKey ? 'Ctrl' : '',
+          e.altKey ? 'Alt' : '',
+          e.shiftKey ? 'Shift' : '',
+          formatKeyCodeLabel(e.code)
+        ].filter(Boolean).join(' + ')
+      };
+
+      savedMacroHotkey = nextHk;
+      isRecordingHotkey = false;
+      btnRecordMacroHotkey.classList.remove('is-recording');
+      renderHotkeyCaps(nextHk);
+      chrome.storage.sync.set({ macroHotkey: nextHk });
+    });
+  }
 });

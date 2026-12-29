@@ -872,6 +872,32 @@ body::-webkit-scrollbar {
   font-weight: 500;
 }
 
+.hotkey-record-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 4px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  font-family: inherit;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.hotkey-record-btn:hover {
+  background: var(--bg-canvas);
+  border-color: var(--border-strong);
+}
+
+.hotkey-record-btn.is-recording {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
 /* Footer */
 .main-footer {
   margin-top: 14px;
