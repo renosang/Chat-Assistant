@@ -6,8 +6,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Trợ Lý Chat</title>
   <link rel="stylesheet" href="popup.css">
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
-    rel="stylesheet">
 </head>
 
 <body>
@@ -15,14 +13,21 @@
     <!-- Header -->
     <header class="card-header">
       <div class="logo-group">
-        <div class="logo-symbol">🧿</div>
+        <div class="logo-symbol">
+          <img src="icon128.png" alt="Trợ Lý Chat" class="logo-img">
+        </div>
         <div class="logo-text">
           <h2>Trợ Lý Chat</h2>
-          <span>CHẶN TỪ CẤM - BRAND - PLATFORM</span>
+          <span>Kiểm duyệt từ cấm · Brand · Sàn</span>
         </div>
       </div>
       <div id="userBadge" class="user-badge" style="display: none;">
-        <div class="avatar-sm">🙍🏻‍♂️</div>
+        <div class="avatar-sm" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+            <circle cx="12" cy="7" r="4"></circle>
+          </svg>
+        </div>
         <span id="currentUser">ADMIN</span>
       </div>
     </header>
@@ -33,26 +38,26 @@
       <div id="loginView" class="view">
         <div class="welcome-section">
           <h1>Đăng nhập Macro</h1>
-          <p>Sử dụng tài khoản hệ thống macro.beegadget.net</p>
+          <p>Dùng tài khoản hệ thống macro.beegadget.net</p>
         </div>
         <div class="form-group">
           <div class="input-field">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
               <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
               <circle cx="12" cy="7" r="4"></circle>
             </svg>
-            <input type="text" id="username" placeholder="Tên đăng nhập Macro" autocomplete="off">
+            <input type="text" id="username" placeholder="Tên đăng nhập" autocomplete="off">
           </div>
           <div class="input-field">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
               <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
               <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
             </svg>
-            <input type="password" id="password" placeholder="Mật khẩu Macro">
+            <input type="password" id="password" placeholder="Mật khẩu">
           </div>
           <button id="btnLogin" class="btn-primary">
-            <span>Xác nhận đăng nhập</span>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <span>Đăng nhập</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <line x1="5" y1="12" x2="19" y2="12"></line>
               <polyline points="12 5 19 12 12 19"></polyline>
             </svg>
@@ -63,22 +68,30 @@
 
       <!-- ACTIVE VIEW -->
       <div id="settingsView" class="view">
-        <!-- TAB NAV HEADER -->
-        <div class="popup-nav-tabs">
-          <button id="tabAssistantBtn" class="popup-nav-btn active" data-tab="tabAssistantContent">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <!-- SEGMENTED TAB NAV -->
+        <div class="popup-nav-tabs" role="tablist">
+          <button id="tabAssistantBtn" class="popup-nav-btn active" data-tab="tabAssistantContent" role="tab">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
               <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
             </svg>
             <span>Cấu hình</span>
           </button>
-          <button id="tabFeaturesBtn" class="popup-nav-btn" data-tab="tabFeaturesContent">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+          <button id="tabFeaturesBtn" class="popup-nav-btn" data-tab="tabFeaturesContent" role="tab">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="4" y1="21" x2="4" y2="14"></line>
+              <line x1="4" y1="10" x2="4" y2="3"></line>
+              <line x1="12" y1="21" x2="12" y2="12"></line>
+              <line x1="12" y1="8" x2="12" y2="3"></line>
+              <line x1="20" y1="21" x2="20" y2="16"></line>
+              <line x1="20" y1="12" x2="20" y2="3"></line>
+              <line x1="1" y1="14" x2="7" y2="14"></line>
+              <line x1="9" y1="8" x2="15" y2="8"></line>
+              <line x1="17" y1="16" x2="23" y2="16"></line>
             </svg>
             <span>Tính năng</span>
           </button>
-          <button id="tabDisplayBtn" class="popup-nav-btn" data-tab="tabDisplayContent">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <button id="tabDisplayBtn" class="popup-nav-btn" data-tab="tabDisplayContent" role="tab">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
               <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
             </svg>
             <span>Giao diện</span>
@@ -87,46 +100,43 @@
 
         <!-- TAB 1: SYSTEM & ASSISTANT -->
         <div id="tabAssistantContent" class="popup-tab-pane active">
-          <div class="status-monitor">
-            <div class="radar-box">
-              <div class="radar-ring"></div>
-              <div class="radar-ring delay-1"></div>
-              <div class="radar-core"></div>
+          <div class="status-panel">
+            <div class="status-monitor">
+              <div class="status-dot-wrap" aria-hidden="true">
+                <span class="status-dot"></span>
+              </div>
+              <div class="monitor-info">
+                <h3>Đang bảo vệ</h3>
+                <p>Hệ thống lọc từ cấm đang hoạt động</p>
+              </div>
             </div>
-            <div class="monitor-info">
-              <h3>Đang bảo vệ</h3>
-              <p>Hệ thống lọc đang hoạt động</p>
+
+            <div class="compact-stats">
+              <div class="stat-box">
+                <label>Phiên bản</label>
+                <span class="val" id="extensionVersion">v4.3.6</span>
+              </div>
+              <div class="stat-divider" aria-hidden="true"></div>
+              <div class="stat-box">
+                <label>Kết nối</label>
+                <span class="val success">Ổn định</span>
+              </div>
             </div>
           </div>
 
-          <div class="compact-stats">
-            <div class="stat-box">
-              <label>PHIÊN BẢN</label>
-              <span class="val" id="extensionVersion">v4.3.5</span>
-            </div>
-            <div class="stat-box">
-              <label>KẾT NỐI</label>
-              <span class="val success">Ổn định</span>
-            </div>
-          </div>
-
-          <div class="button-grid single-btn">
-            <button id="btnSync" class="btn-sync">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-                style="width: 16px; height: 16px;">
-                <path d="M23 4v6h-6"></path>
-                <path d="M1 20v-6h6"></path>
-                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
-              </svg>
-              <label>CẤU HÌNH</label>
-              <span>Đồng bộ ngay</span>
-            </button>
-          </div>
+          <button id="btnSync" class="btn-sync">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M23 4v6h-6"></path>
+              <path d="M1 20v-6h6"></path>
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+            </svg>
+            <span>Đồng bộ cấu hình</span>
+          </button>
           <div id="syncMessage" class="status-msg"></div>
 
           <div class="action-footer">
             <button id="btnLogout" class="btn-logout">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
                 <polyline points="16 17 21 12 16 7"></polyline>
                 <line x1="21" y1="12" x2="9" y2="12"></line>
@@ -134,7 +144,7 @@
               <span>Đăng xuất</span>
             </button>
             <button id="btnUninstall" class="btn-uninstall-safe">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M3 6h18"></path>
                 <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
               </svg>
@@ -145,25 +155,19 @@
 
         <!-- TAB 2: EXTENSION FEATURES -->
         <div id="tabFeaturesContent" class="popup-tab-pane">
-          <div class="display-mode-card">
-            <div class="card-label-row">
-              <svg class="label-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-              </svg>
-              <label>TÍNH NĂNG MỞ RỘNG BẢO VỆ & HỖ TRỢ</label>
-            </div>
-
+          <div class="section-heading">Tính năng hỗ trợ CS</div>
+          <div class="grouped-list">
             <!-- Feature 1: Allow Copy & Unlock Text Selection -->
             <div class="feature-card">
+              <div class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+              </div>
               <div class="feature-info">
-                <div class="feature-title-row">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                  </svg>
-                  <span class="feature-title">Cho phép Sao chép & Bôi đen</span>
-                </div>
-                <span class="feature-desc">Mở khóa bôi đen chọn văn bản & sao chép (Ctrl+C) trên TikTok Shop (shop.tiktok.com).</span>
+                <span class="feature-title">Cho phép sao chép &amp; bôi đen</span>
+                <span class="feature-desc">Mở khóa chọn chữ và Ctrl+C trên TikTok Shop</span>
               </div>
               <label class="toggle-switch">
                 <input type="checkbox" id="toggleAllowCopy">
@@ -171,18 +175,18 @@
               </label>
             </div>
 
-            <!-- Recommended Feature 2: Auto-Capitalize Sentence Start -->
+            <!-- Feature 2: Auto-Capitalize Sentence Start -->
             <div class="feature-card">
+              <div class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 7V4h16v3"></path>
+                  <line x1="9" y1="20" x2="15" y2="20"></line>
+                  <line x1="12" y1="4" x2="12" y2="20"></line>
+                </svg>
+              </div>
               <div class="feature-info">
-                <div class="feature-title-row">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M4 7V4h16v3"></path>
-                    <line x1="9" y1="20" x2="15" y2="20"></line>
-                    <line x1="12" y1="4" x2="12" y2="20"></line>
-                  </svg>
-                  <span class="feature-title">Tự động Viết hoa đầu câu</span>
-                </div>
-                <span class="feature-desc">Tự động viết hoa chữ cái đầu tiên khi gõ tin nhắn hỗ trợ khách hàng.</span>
+                <span class="feature-title">Tự động viết hoa đầu câu</span>
+                <span class="feature-desc">Viết hoa chữ cái đầu khi gõ tin nhắn trả lời</span>
               </div>
               <label class="toggle-switch">
                 <input type="checkbox" id="toggleAutoCapitalize">
@@ -190,40 +194,35 @@
               </label>
             </div>
 
-            <!-- Recommended Feature 3: Clean Blank Lines on Paste -->
+            <!-- Feature 3: Clean Blank Lines on Paste -->
             <div class="feature-card">
+              <div class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="21" y1="6" x2="3" y2="6"></line>
+                  <line x1="15" y1="12" x2="3" y2="12"></line>
+                  <line x1="17" y1="18" x2="3" y2="18"></line>
+                </svg>
+              </div>
               <div class="feature-info">
-                <div class="feature-title-row">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <polyline points="3 6 5 6 21 6"></polyline>
-                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                  </svg>
-                  <span class="feature-title">Làm sạch dòng thừa khi dán</span>
-                </div>
-                <span class="feature-desc">Loại bỏ khoảng trắng dư thừa và dòng trống liên tiếp khi dán văn bản.</span>
+                <span class="feature-title">Làm sạch dòng thừa khi dán</span>
+                <span class="feature-desc">Loại bỏ khoảng trắng và dòng trống liên tiếp</span>
               </div>
               <label class="toggle-switch">
                 <input type="checkbox" id="toggleCleanPaste">
                 <span class="toggle-slider"></span>
               </label>
             </div>
-
           </div>
         </div>
 
-        <!-- TAB 2: DISPLAY & EYE CARE -->
+        <!-- TAB 3: DISPLAY & EYE CARE -->
         <div id="tabDisplayContent" class="popup-tab-pane">
           <div class="display-mode-card">
-            <div class="card-label-row">
-              <svg class="label-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-              </svg>
-              <label>CHẾ ĐỘ MÀN HÌNH & TÙY CHỈNH</label>
-            </div>
+            <div class="section-heading">Chế độ hiển thị</div>
 
             <div class="theme-mode-grid">
-              <button id="themeLight" class="theme-mode-btn" data-mode="light" title="Chế độ Ban Ngày">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <button id="themeLight" class="theme-mode-btn" data-mode="light" title="Chế độ Ban ngày">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                   <circle cx="12" cy="12" r="5"></circle>
                   <line x1="12" y1="1" x2="12" y2="3"></line>
                   <line x1="12" y1="21" x2="12" y2="23"></line>
@@ -237,16 +236,15 @@
                 <span>Sáng</span>
               </button>
 
-              <button id="themeDark" class="theme-mode-btn" data-mode="dark" title="Chế độ Ban Đêm (Giảm mỏi mắt)">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <button id="themeDark" class="theme-mode-btn" data-mode="dark" title="Chế độ Ban đêm">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
                 </svg>
                 <span>Đêm</span>
               </button>
 
-              <button id="themeSepia" class="theme-mode-btn" data-mode="sepia"
-                title="Chế độ Vàng Ấm (Chống ánh sáng xanh)">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <button id="themeSepia" class="theme-mode-btn" data-mode="sepia" title="Chế độ Vàng ấm">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                   <circle cx="12" cy="12" r="3"></circle>
                 </svg>
@@ -254,7 +252,7 @@
               </button>
 
               <button id="themeAuto" class="theme-mode-btn" data-mode="auto" title="Tự động theo giờ (18h - 6h)">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                   <circle cx="12" cy="12" r="10"></circle>
                   <polyline points="12 6 12 12 16 14"></polyline>
                 </svg>
@@ -262,151 +260,118 @@
               </button>
             </div>
 
-            <!-- Dimmer Slider (Allows down to 20%) -->
-            <div class="dimmer-box">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="dimmer-icon-sm">
-                <circle cx="12" cy="12" r="3"></circle>
-              </svg>
-              <input type="range" id="dimmerRange" min="20" max="100" value="100" step="5"
-                title="Độ sáng màn hình (20% - 100%)">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="dimmer-icon-lg">
-                <circle cx="12" cy="12" r="5"></circle>
-                <line x1="12" y1="1" x2="12" y2="3"></line>
-                <line x1="12" y1="21" x2="12" y2="23"></line>
-                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
-                <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
-                <line x1="1" y1="12" x2="3" y2="12"></line>
-                <line x1="21" y1="12" x2="23" y2="12"></line>
-              </svg>
-              <span id="dimmerVal" class="dimmer-val">100%</span>
+            <!-- Dimmer Slider -->
+            <div class="setting-group-section">
+              <div class="setting-row-head">
+                <label class="setting-sublabel" for="dimmerRange">Độ sáng màn hình</label>
+                <span id="dimmerVal" class="dimmer-val">100%</span>
+              </div>
+              <div class="dimmer-box">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="dimmer-icon-sm">
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+                <input type="range" id="dimmerRange" min="20" max="100" value="100" step="5"
+                  title="Độ sáng màn hình (20% - 100%)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="dimmer-icon-lg">
+                  <circle cx="12" cy="12" r="5"></circle>
+                  <line x1="12" y1="1" x2="12" y2="3"></line>
+                  <line x1="12" y1="21" x2="12" y2="23"></line>
+                  <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                  <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                  <line x1="1" y1="12" x2="3" y2="12"></line>
+                  <line x1="21" y1="12" x2="23" y2="12"></line>
+                </svg>
+              </div>
             </div>
 
-            <!-- DARK MODE CUSTOMIZATION SECTION (Only visible when Dark or Auto mode) -->
+            <!-- DARK MODE CUSTOMIZATION SECTION -->
             <div id="darkModeCustomSection">
-              <!-- Dark Mode Theme Presets -->
-              <div class="setting-group-section"
-                style="margin-top: 8px; border-top: 1px solid #edf2f7; padding-top: 6px;">
-                <label class="setting-sublabel"
-                  style="font-size: 9px; font-weight: 800; color: #64748b; display: block; margin-bottom: 4px;">PRESET
-                  THEME GIAO DIỆN ĐÊM</label>
+              <div class="setting-group-section">
+                <label class="setting-sublabel">Giao diện tối</label>
                 <div class="preset-grid">
                   <button class="preset-card active" data-preset="midnight" title="Midnight Slate">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2">
-                      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-                    </svg>
+                    <span class="preset-swatch swatch-midnight"></span>
                     <span class="preset-title">Midnight Slate</span>
                   </button>
 
-                  <button class="preset-card" data-preset="oled" title="OLED Pitch Black">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2">
-                      <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
-                      <line x1="8" y1="21" x2="16" y2="21"></line>
-                      <line x1="12" y1="17" x2="12" y2="21"></line>
-                    </svg>
+                  <button class="preset-card" data-preset="oled" title="OLED Black">
+                    <span class="preset-swatch swatch-oled"></span>
                     <span class="preset-title">OLED Black</span>
                   </button>
 
                   <button class="preset-card" data-preset="cyber" title="Cyber Cyan">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#06b6d4" stroke-width="2">
-                      <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
-                    </svg>
+                    <span class="preset-swatch swatch-cyber"></span>
                     <span class="preset-title">Cyber Cyan</span>
                   </button>
 
                   <button class="preset-card" data-preset="bronze" title="Warm Bronze">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2">
-                      <circle cx="12" cy="12" r="5"></circle>
-                      <line x1="12" y1="1" x2="12" y2="3"></line>
-                      <line x1="12" y1="21" x2="12" y2="23"></line>
-                      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
-                      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
-                    </svg>
+                    <span class="preset-swatch swatch-bronze"></span>
                     <span class="preset-title">Warm Bronze</span>
                   </button>
                 </div>
               </div>
 
-              <!-- Accent Color Selection -->
-              <div class="setting-group-section"
-                style="margin-top: 8px; border-top: 1px solid #edf2f7; padding-top: 6px;">
-                <label class="setting-sublabel"
-                  style="font-size: 9px; font-weight: 800; color: #64748b; display: block; margin-bottom: 4px;">MÀU NHẤN
-                  (ACCENT)</label>
+              <div class="setting-group-section">
+                <label class="setting-sublabel">Màu nhấn</label>
                 <div class="accent-picker-row">
-                  <button class="accent-dot active" data-accent="indigo" style="background: #6366f1;"
-                    title="Tím Chàm Indigo"></button>
+                  <button class="accent-dot active" data-accent="indigo" style="background: #0071e3;"
+                    title="Xanh dương"></button>
                   <button class="accent-dot" data-accent="emerald" style="background: #10b981;"
-                    title="Xanh Lá Emerald"></button>
+                    title="Xanh lá"></button>
                   <button class="accent-dot" data-accent="cyan" style="background: #06b6d4;"
-                    title="Xanh Ngọc Cyan"></button>
+                    title="Xanh ngọc"></button>
                   <button class="accent-dot" data-accent="amber" style="background: #f59e0b;"
-                    title="Vàng Cam Amber"></button>
+                    title="Vàng cam"></button>
                 </div>
               </div>
             </div>
 
-            <!-- Font Size Range Slider (11px - 19px) -->
-            <div class="setting-group-section"
-              style="margin-top: 8px; border-top: 1px solid #edf2f7; padding-top: 6px;">
-              <label class="setting-sublabel"
-                style="font-size: 9px; font-weight: 800; color: #64748b; display: block; margin-bottom: 4px;">CỠ CHỮ
-                TOÀN TRANG (11px - 19px)</label>
+            <!-- Font Size Slider -->
+            <div class="setting-group-section">
+              <div class="setting-row-head">
+                <label class="setting-sublabel" for="fontSizeRange">Cỡ chữ trang</label>
+                <span id="fontSizeVal" class="dimmer-val">15px</span>
+              </div>
               <div class="dimmer-box">
-                <span style="font-size: 10px; font-weight: 700; color: #64748b;">A-</span>
+                <span class="font-size-mark sm">A</span>
                 <input type="range" id="fontSizeRange" min="11" max="19" value="15" step="1"
                   title="Cỡ chữ toàn trang (11px - 19px)">
-                <span style="font-size: 12px; font-weight: 800; color: #6366f1;">A+</span>
-                <span id="fontSizeVal" class="dimmer-val">15px</span>
+                <span class="font-size-mark lg">A</span>
               </div>
             </div>
 
-            <!-- Hotkey & Scrollbar Info -->
-            <div
-              style="margin-top: 8px; text-align: center; background: #f8fafc; border-radius: 12px; padding: 6px; font-size: 11px; color: #64748b; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 4px;">
-              <svg viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2" style="width: 15px; height: 15px; flex-shrink: 0;">
-                <rect x="2" y="4" width="20" height="16" rx="2" ry="2"></rect>
-                <line x1="6" y1="8" x2="6" y2="8.01"></line>
-                <line x1="10" y1="8" x2="10" y2="8.01"></line>
-                <line x1="14" y1="8" x2="14" y2="8.01"></line>
-                <line x1="18" y1="8" x2="18" y2="8.01"></line>
-                <line x1="6" y1="12" x2="6" y2="12.01"></line>
-                <line x1="10" y1="12" x2="10" y2="12.01"></line>
-                <line x1="14" y1="12" x2="14" y2="12.01"></line>
-                <line x1="18" y1="12" x2="18" y2="12.01"></line>
-                <line x1="8" y1="16" x2="16" y2="16"></line>
-              </svg>
-              <span>Phím tắt: <strong style="color: #6366f1;">Alt + Shift + D</strong></span>
+            <!-- Hotkey Hint with Keycaps -->
+            <div class="hotkey-hint">
+              <span>Bật nhanh chế độ tối</span>
+              <span class="hotkey-caps">
+                <kbd>Alt</kbd><kbd>Shift</kbd><kbd>D</kbd>
+              </span>
             </div>
           </div>
         </div>
       </div>
-
-
     </div>
 
     <footer class="main-footer">
       Powered by <strong>Sang Nguyễn</strong>
     </footer>
 
-    <!-- Update Guide Modal -->
-
-
-    <!-- Redesigned Modal Inside Dashboard -->
+    <!-- Confirm Uninstall Modal -->
     <div id="confirmModal" class="modal-overlay">
       <div class="modal-content">
-        <div class="modal-icon" style="display: flex; align-items: center; justify-content: center; margin: 0 auto 12px;">
-          <svg viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2" style="width: 42px; height: 42px;">
+        <div class="modal-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
             <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
             <line x1="12" y1="9" x2="12" y2="13"></line>
-            <line x1="12" y1="17" x2="12" y2="17.01"></line>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
           </svg>
         </div>
-        <h3>Cảnh báo rủi ro</h3>
-        <p>Hệ thống sẽ ngừng bảo vệ và <strong>bị khóa tài khoản</strong> vĩnh viễn.</p>
-        <p class="modal-hint">Vui lòng liên hệ Admin để kích hoạt lại sau khi gỡ.</p>
+        <h3>Xác nhận gỡ cài đặt</h3>
+        <p>Hệ thống sẽ ngừng bảo vệ và <strong>khóa tài khoản</strong> trên tiện ích.</p>
+        <p class="modal-hint">Liên hệ quản trị viên để kích hoạt lại sau khi gỡ.</p>
         <div class="modal-actions">
           <button id="modalCancel" class="btn-modal-secondary">Hủy</button>
-          <button id="modalConfirm" class="btn-modal-danger">Xác nhận gỡ</button>
+          <button id="modalConfirm" class="btn-modal-danger"><span>Xác nhận gỡ</span></button>
         </div>
       </div>
     </div>

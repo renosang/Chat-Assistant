@@ -3092,4 +3092,61 @@ html.assistant-dark-mode span.primary {
   font-family: 'JetBrains Mono', 'Consolas', monospace, sans-serif !important;
 }
 
+/* ==========================================================================
+   OPOLLO ORDER FULFILLMENT TABLE (WH Order / Return SKU / PL Order)
+   ========================================================================== */
+html.assistant-dark-mode .order-fulfillment-table-container {
+  background-color: var(--assistant-panel) !important;
+  background: var(--assistant-panel) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 10px !important;
+  overflow: hidden !important;
+}
+
+html.assistant-dark-mode .order-fulfillment-table-container .header-row {
+  background-color: var(--assistant-sidebar) !important;
+  background: var(--assistant-sidebar) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
+
+html.assistant-dark-mode .order-fulfillment-table-container .table-header {
+  background: transparent !important;
+  background-color: transparent !important;
+  color: #cbd5e1 !important;
+}
+
+html.assistant-dark-mode .order-fulfillment-row,
+html.assistant-dark-mode .fulfillment-item {
+  background-color: var(--assistant-panel) !important;
+  background: var(--assistant-panel) !important;
+  color: #f1f5f9 !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+html.assistant-dark-mode .fulfillment-item:hover {
+  background-color: rgba(255, 255, 255, 0.03) !important;
+  background: rgba(255, 255, 255, 0.03) !important;
+}
+
+/* Fix black background patch on .product-name caused by [class*="product"] */
+html.assistant-dark-mode .product-name,
+html.assistant-dark-mode [class*="product-name"] {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: none !important;
+  color: #f8fafc !important;
+}
+
+html.assistant-dark-mode .order-fulfillment-row .btn-action,
+html.assistant-dark-mode .order-fulfillment-row .info-row {
+  background: transparent !important;
+  background-color: transparent !important;
+  color: #cbd5e1 !important;
+}
+
+html.assistant-dark-mode .order-fulfillment-row .btn-action:hover {
+  color: var(--assistant-accent) !important;
+}
+
+
 

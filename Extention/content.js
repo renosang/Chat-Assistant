@@ -799,7 +799,7 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
     const errorListHtml = errors.map(e => `<li>• ${e}</li>`).join("");
 
     suggestionPanel.innerHTML = `
-      <div class="gemini-block-alert">
+      <div class="assistant-block-alert">
         <div class="assistant-alert-mascot">
           <img src="${mascotUrl}" alt="Mascot" />
         </div>
@@ -812,8 +812,8 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
             ${errorListHtml}
           </ul>
           <div class="assistant-alert-actions">
-             <button class="assistant-alert-btn-main" id="gemini-ticket-fix">Kiểm tra ngay</button>
-             <button class="assistant-alert-btn-sub" id="gemini-ticket-bypass">Vẫn lưu</button>
+             <button class="assistant-alert-btn-main" id="assistant-ticket-fix">Kiểm tra ngay</button>
+             <button class="assistant-alert-btn-sub" id="assistant-ticket-bypass">Vẫn lưu</button>
           </div>
         </div>
       </div>
@@ -828,12 +828,12 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
     suggestionPanel.style.transform = "translate(-50%, -50%)";
     suggestionPanel.style.zIndex = "9999999";
 
-    document.getElementById("gemini-ticket-fix")?.addEventListener("click", () => {
+    document.getElementById("assistant-ticket-fix")?.addEventListener("click", () => {
       suggestionPanel.style.display = "none";
       suggestionPanel.classList.remove("assistant-blocking-active");
     });
 
-    document.getElementById("gemini-ticket-bypass")?.addEventListener("click", () => {
+    document.getElementById("assistant-ticket-bypass")?.addEventListener("click", () => {
       suggestionPanel.style.display = "none";
       suggestionPanel.classList.remove("assistant-blocking-active");
       forceAllowSend = true;
@@ -852,7 +852,7 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
     const mascotUrl = chrome.runtime.getURL("mascot_alert.png");
 
     suggestionPanel.innerHTML = `
-    <div class="gemini-block-alert">
+    <div class="assistant-block-alert">
       <div class="assistant-alert-mascot">
         <img src="${mascotUrl}" alt="Mascot" />
       </div>
@@ -1034,7 +1034,7 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
         ${finalLines.map(l => {
         let cls = "";
         if (l.crit) cls = "assistant-crit-error";
-        else if (l.processed) cls = "gemini-processed-msg";
+        else if (l.processed) cls = "assistant-processed-msg";
         else if (l.warn) cls = "assistant-warn-msg";
         return `<li class="${cls}">${escapeHtml(l.text)}</li>`;
       }).join("")}
@@ -1042,23 +1042,23 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
       : `<div class="assistant-empty">✅ Không phát hiện lỗi.</div>`;
 
     if (suggestedText.length > 150) {
-      suggestionPanel.classList.add("gemini-wide");
+      suggestionPanel.classList.add("assistant-wide");
     } else {
-      suggestionPanel.classList.remove("gemini-wide");
+      suggestionPanel.classList.remove("assistant-wide");
     }
 
     const actionsHtml = `
-    <div class="gemini-actions gemini-actions-alone">
-      <button class="gemini-secondary-btn" id="gemini-close-panel" type="button">Đóng</button>
+    <div class="assistant-actions assistant-actions-alone">
+      <button class="assistant-secondary-btn" id="assistant-close-panel" type="button">Đóng</button>
     </div>
   `;
 
     // Simplified UI for Hover Mode (Tooltip style)
-    suggestionPanel.className = `assistant-suggestion-panel ${isHoverMode ? 'gemini-mini-mode' : ''}`;
+    suggestionPanel.className = `assistant-suggestion-panel ${isHoverMode ? 'assistant-mini-mode' : ''}`;
 
     if (isHoverMode) {
       suggestionPanel.innerHTML = `
-        <div class="assistant-panel gemini-tooltip-panel" style="padding: 12px; min-width: 280px; border-radius: 12px;">
+        <div class="assistant-panel assistant-tooltip-panel" style="padding: 12px; min-width: 280px; border-radius: 12px;">
           <div class="assistant-panel-body" style="padding: 0;">
             ${errorsHtml}
           </div>
@@ -1066,17 +1066,17 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
       `;
     } else {
       suggestionPanel.innerHTML = `
-      <div class="assistant-panel ${isMinimized ? 'gemini-minimized-state' : ''} ${isHoverMode ? 'gemini-mini-mode-inner' : ''}" style="max-height: 85vh !important; display: flex !important; flex-direction: column !important; overflow: hidden !important; min-width: 320px;">
-        <div class="assistant-panel-header" id="gemini-drag-handle" style="cursor: move;">
+      <div class="assistant-panel ${isMinimized ? 'assistant-minimized-state' : ''} ${isHoverMode ? 'assistant-mini-mode-inner' : ''}" style="max-height: 85vh !important; display: flex !important; flex-direction: column !important; overflow: hidden !important; min-width: 320px;">
+        <div class="assistant-panel-header" id="assistant-drag-handle" style="cursor: move;">
           <div class="assistant-title" style="font-size: 11px;">✨ Kiểm tra nội dung</div>
           <div class="header-tools" style="display: flex; align-items: center; gap: 4px;">
             ${!isHoverMode ? `
-            <div class="gemini-opacity-wrapper" style="display: none; align-items: center; gap: 6px; background: rgba(255,255,255,0.9); padding: 2px 8px; border-radius: 10px; border: 1px solid #ddd; margin-right: 2px; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
+            <div class="assistant-opacity-wrapper" style="display: none; align-items: center; gap: 6px; background: rgba(255,255,255,0.9); padding: 2px 8px; border-radius: 10px; border: 1px solid #ddd; margin-right: 2px; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
                <span style="font-size: 9px; font-weight: 800; color: #6366f1;">${Math.round(userSavedOpacity * 100)}%</span>
-               <input type="range" id="gemini-opacity-slider" min="0.2" max="1" step="0.05" value="${userSavedOpacity}" style="width: 50px; height: 3px; cursor: pointer;">
+               <input type="range" id="assistant-opacity-slider" min="0.2" max="1" step="0.05" value="${userSavedOpacity}" style="width: 50px; height: 3px; cursor: pointer;">
             </div>
-            <button class="assistant-min-btn" id="gemini-opacity-toggle" title="Độ trong suốt" type="button" style="padding: 4px;">🌓</button>
-            <button class="assistant-min-btn" id="gemini-minimize-toggle" title="${isMinimized ? 'Mở rộng' : 'Thu nhỏ'}" type="button" style="padding: 4px;">
+            <button class="assistant-min-btn" id="assistant-opacity-toggle" title="Độ trong suốt" type="button" style="padding: 4px;">🌓</button>
+            <button class="assistant-min-btn" id="assistant-minimize-toggle" title="${isMinimized ? 'Mở rộng' : 'Thu nhỏ'}" type="button" style="padding: 4px;">
               ${isMinimized ? '🔳' : '➖'}
             </button>
             ` : ''}
@@ -1092,7 +1092,7 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
           ${actionsHtml}
         </div>
 
-        <div class="gemini-resize-handle" style="${isMinimized ? 'display: none;' : ''}"></div>
+        <div class="assistant-resize-handle" style="${isMinimized ? 'display: none;' : ''}"></div>
       </div>
     `;
     }
@@ -1111,7 +1111,7 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
 
     suggestionPanel.style.display = "block";
     if (!isHoverMode) {
-      makeDraggable(suggestionPanel, "#gemini-drag-handle");
+      makeDraggable(suggestionPanel, "#assistant-drag-handle");
     }
 
     // Persist size changes
@@ -1134,19 +1134,19 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
       showSuggestionPanel(analysis); // Re-render
     };
 
-    document.getElementById("gemini-minimize-toggle")?.addEventListener("click", (e) => {
+    document.getElementById("assistant-minimize-toggle")?.addEventListener("click", (e) => {
       e.stopPropagation();
       toggleMinimize();
     });
 
     // Opacity control
-    const opWrapper = suggestionPanel.querySelector(".gemini-opacity-wrapper");
-    document.getElementById("gemini-opacity-toggle")?.addEventListener("click", (e) => {
+    const opWrapper = suggestionPanel.querySelector(".assistant-opacity-wrapper");
+    document.getElementById("assistant-opacity-toggle")?.addEventListener("click", (e) => {
       e.stopPropagation();
       opWrapper.style.display = opWrapper.style.display === "none" ? "flex" : "none";
     });
 
-    const opSlider = document.getElementById("gemini-opacity-slider");
+    const opSlider = document.getElementById("assistant-opacity-slider");
     opSlider?.addEventListener("input", (e) => {
       const val = parseFloat(e.target.value);
       suggestionPanel.style.opacity = val;
@@ -1165,7 +1165,7 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
       repositionPanel();
     }
 
-    document.getElementById("gemini-close-panel")?.addEventListener("click", (e) => {
+    document.getElementById("assistant-close-panel")?.addEventListener("click", (e) => {
       e.stopPropagation();
       hideUI();
     });
@@ -1177,7 +1177,7 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
 
     // Ensure panel is in mini mode for sizing
     suggestionPanel.style.width = "auto";
-    suggestionPanel.classList.add("gemini-mini-mode");
+    suggestionPanel.classList.add("assistant-mini-mode");
 
     const rect = pill.getBoundingClientRect();
     const panelHeight = suggestionPanel.offsetHeight || 100;
@@ -1486,7 +1486,7 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
     }, true);
 
     window.addEventListener('message', function(ev) {
-      if (ev.data && ev.data.type === 'GEMINI_DISABLE_SEND') {
+      if (ev.data && ev.data.type === 'ASSISTANT_DISABLE_SEND') {
         var btn = document.querySelector('button.button--icon.btn.btn-primary.btn-sm, .send-btn, .btn-send, [class*="send"][role="button"]');
         if (btn) {
           btn.disabled = true;
@@ -1494,7 +1494,7 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
           btn.style.opacity = '0.5';
         }
       }
-      if (ev.data && ev.data.type === 'GEMINI_ENABLE_SEND') {
+      if (ev.data && ev.data.type === 'ASSISTANT_ENABLE_SEND') {
         var btn = document.querySelector('button.button--icon.btn.btn-primary.btn-sm, .send-btn, .btn-send, [class*="send"][role="button"]');
         if (btn) {
           btn.disabled = false;
@@ -1538,12 +1538,12 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
   // Add postMessage helpers to communicate with main world script
   function postDisableSend() {
     try {
-      window.postMessage({ type: 'GEMINI_DISABLE_SEND' }, '*');
+      window.postMessage({ type: 'ASSISTANT_DISABLE_SEND' }, '*');
     } catch (e) { }
   }
   function postEnableSend() {
     try {
-      window.postMessage({ type: 'GEMINI_ENABLE_SEND' }, '*');
+      window.postMessage({ type: 'ASSISTANT_ENABLE_SEND' }, '*');
     } catch (e) { }
   }
 
@@ -1966,7 +1966,7 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
   function createUIElements() {
     if (document.getElementById("assistant-suggestion-panel")) {
       suggestionPanel = document.getElementById("assistant-suggestion-panel");
-      assistantOverlay = document.getElementById("gemini-overlay");
+      assistantOverlay = document.getElementById("assistant-overlay");
       return;
     }
 
@@ -1977,7 +1977,7 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
 
     // Create Overlay (append after panel for sibling CSS selectors)
     assistantOverlay = document.createElement("div");
-    assistantOverlay.id = "gemini-overlay";
+    assistantOverlay.id = "assistant-overlay";
     assistantOverlay.style.cssText = `
       display: none;
       position: fixed;
@@ -1995,8 +1995,8 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
 
 
   function attachListeners(element) {
-    if (!element || element.dataset.geminiAttached) return;
-    element.dataset.geminiAttached = "true";
+    if (!element || element.dataset.assistantAttached) return;
+    element.dataset.assistantAttached = "true";
 
     element.addEventListener("input", handleInput);
     // Use bubble phase (default) to allow other extensions (like ProKey) to process keys first or concurrently.
@@ -2005,7 +2005,7 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
 
   // ---------- DISPLAY MODE & EYE CARE SYSTEM ----------
   function applyDimmerFilter(dimmerVal) {
-    let overlay = document.getElementById("gemini-dimmer-overlay");
+    let overlay = document.getElementById("assistant-dimmer-overlay");
     const val = parseInt(dimmerVal, 10) || 100;
     
     if (val >= 100) {
@@ -2015,7 +2015,7 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
     
     if (!overlay) {
       overlay = document.createElement("div");
-      overlay.id = "gemini-dimmer-overlay";
+      overlay.id = "assistant-dimmer-overlay";
       overlay.style.cssText = "position: fixed; inset: 0; pointer-events: none; z-index: 999999; transition: background 0.2s ease;";
       (document.body || document.documentElement).appendChild(overlay);
     }
@@ -2023,6 +2023,41 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
     const opacity = (100 - val) / 100 * 0.65;
     overlay.style.background = `rgba(0, 0, 0, ${opacity})`;
     overlay.style.display = "block";
+  }
+
+  const DARK_PRESETS = {
+    midnight: { bg: '#0b0f19', panel: '#1e293b', sidebar: '#0f172a', accent: '#0071e3' },
+    oled: { bg: '#000000', panel: '#121212', sidebar: '#080808', accent: '#10b981' },
+    cyber: { bg: '#050b14', panel: '#111a2e', sidebar: '#0a1220', accent: '#06b6d4' },
+    bronze: { bg: '#181311', panel: '#26201c', sidebar: '#1e1815', accent: '#f59e0b' }
+  };
+
+  const ACCENT_COLORS = {
+    indigo: '#0071e3',
+    emerald: '#10b981',
+    cyan: '#06b6d4',
+    amber: '#f59e0b'
+  };
+
+  let cachedPreset = 'midnight';
+  let cachedAccent = 'indigo';
+  let cachedFontSize = '15';
+
+  function syncDarkCssVars() {
+    const html = document.documentElement;
+    if (!html.classList.contains('assistant-dark-mode')) {
+      html.style.removeProperty('--assistant-bg');
+      html.style.removeProperty('--assistant-panel');
+      html.style.removeProperty('--assistant-sidebar');
+      html.style.removeProperty('--assistant-accent');
+      return;
+    }
+    const preset = DARK_PRESETS[cachedPreset] || DARK_PRESETS.midnight;
+    const accentHex = ACCENT_COLORS[cachedAccent] || preset.accent;
+    html.style.setProperty('--assistant-bg', preset.bg);
+    html.style.setProperty('--assistant-panel', preset.panel);
+    html.style.setProperty('--assistant-sidebar', preset.sidebar);
+    html.style.setProperty('--assistant-accent', accentHex);
   }
 
   function applyDisplayMode(mode, dimmer = 100) {
@@ -2036,611 +2071,76 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
     const body = document.body;
 
     if (effectiveMode === 'dark') {
-      html.classList.add('gemini-dark-mode');
-      if (body) body.classList.add('gemini-dark-mode');
-      html.classList.remove('gemini-sepia-mode');
-      if (body) body.classList.remove('gemini-sepia-mode');
+      html.classList.add('assistant-dark-mode');
+      html.classList.remove('assistant-sepia-mode');
+      if (body) {
+        body.classList.add('assistant-dark-mode');
+        body.classList.remove('assistant-sepia-mode');
+      }
     } else if (effectiveMode === 'sepia') {
-      html.classList.add('gemini-sepia-mode');
-      if (body) body.classList.add('gemini-sepia-mode');
-      html.classList.remove('gemini-dark-mode');
-      if (body) body.classList.remove('gemini-dark-mode');
+      html.classList.add('assistant-sepia-mode');
+      html.classList.remove('assistant-dark-mode');
+      if (body) {
+        body.classList.add('assistant-sepia-mode');
+        body.classList.remove('assistant-dark-mode');
+      }
     } else {
-      html.classList.remove('gemini-dark-mode', 'gemini-sepia-mode');
-      if (body) body.classList.remove('gemini-dark-mode', 'gemini-sepia-mode');
+      html.classList.remove('assistant-dark-mode', 'assistant-sepia-mode');
+      if (body) {
+        body.classList.remove('assistant-dark-mode', 'assistant-sepia-mode');
+      }
     }
 
+    syncDarkCssVars();
     applyDimmerFilter(dimmer);
-    applyDynamicDarkModeOverrides();
   }
-
-  function applyDynamicDarkModeOverrides() {
-    if (!document.documentElement.classList.contains("gemini-dark-mode")) return;
-    
-    const preset = DARK_PRESETS[cachedPreset] || DARK_PRESETS.midnight;
-    const pPanel = preset.panel;
-    const pSidebar = preset.sidebar;
-    const pBg = preset.bg;
-    const pAccent = ACCENT_COLORS[cachedAccent] || preset.accent;
-
-    // 0. Force primary layout columns to active preset colors
-    const sidebars = document.querySelectorAll('.main-menu, .sidebar-content, .chat-sidebar, .customer-detail, .customer-info, .sidebar-right');
-    sidebars.forEach(sb => {
-      sb.style.setProperty('background-color', pSidebar, 'important');
-      sb.style.setProperty('background', pSidebar, 'important');
-    });
-
-    const panels = document.querySelectorAll('.card, .modal-content, .chat-application, .chat-users__room, .chat-app-input--utils, .chat-suggestions, .sort-dropdown, .store-list, .customer-list-item, .nav-tabs, .tab-content, .tab-detail, .tab-detail__item');
-    panels.forEach(pn => {
-      pn.style.setProperty('background-color', pPanel, 'important');
-      pn.style.setProperty('background', pPanel, 'important');
-    });
-
-    const bodyWorkspaces = document.querySelectorAll('#app, .app-content, .content-wrapper, .chat-app-window, .chat-wrapper, .user-chats, .chats, .chat-body');
-    bodyWorkspaces.forEach(bw => {
-      bw.style.setProperty('background-color', pBg, 'important');
-      bw.style.setProperty('background', pBg, 'important');
-    });
-
-    // 1. Find all elements with white inline backgrounds or borders and override them
-    const allEls = document.querySelectorAll('div[style*="background"], section[style*="background"], aside[style*="background"], header[style*="background"], ul[style*="background"], li[style*="background"], div[style*="border"]');
-    allEls.forEach(el => {
-      if (el.closest('.main-menu, .navigation, .menu-content, .input-group, .form-control-position, .has-icon-left, .has-icon-right')) return;
-      const bg = el.style.backgroundColor || el.style.background;
-      if (bg && (bg.includes('255') || bg.includes('white') || bg.includes('#fff') || bg.includes('#FFF') || bg.includes('248') || bg.includes('249') || bg.includes('228') || bg.includes('231'))) {
-        el.style.setProperty('background-color', pPanel, 'important');
-        el.style.setProperty('background', pPanel, 'important');
-        el.style.setProperty('color', '#f8fafc', 'important');
-        if (el.style.border || el.style.borderWidth || el.style.borderColor) {
-          el.style.setProperty('border-color', 'rgba(255, 255, 255, 0.1)', 'important');
-        }
-      }
-    });
-
-    // 2. Active Customer Chat Item (.chat-users__room.active)
-    const activeRooms = document.querySelectorAll('.chat-users__room.active, .chat-users__item.active');
-    activeRooms.forEach(rm => {
-      rm.style.setProperty('background-color', pAccent, 'important');
-      rm.style.setProperty('background', pAccent, 'important');
-      rm.style.setProperty('color', '#ffffff', 'important');
-      rm.style.setProperty('border-color', pAccent, 'important');
-    });
-
-    // 3. Pronoun buttons (.assistant-pronoun-quick-btn)
-    const pronounBtns = document.querySelectorAll('.assistant-pronoun-quick-btn');
-    pronounBtns.forEach(btn => {
-      if (btn.classList.contains('active')) {
-        btn.style.setProperty('background-color', pAccent, 'important');
-        btn.style.setProperty('color', '#ffffff', 'important');
-      } else {
-        btn.style.setProperty('background-color', pPanel, 'important');
-        btn.style.setProperty('color', '#e2e8f0', 'important');
-      }
-    });
-
-    // 4. Ensure all message texts in chat body are visible
-    const chatTexts = document.querySelectorAll('.chat-content p, .chat-body p, .chat-body span, .chat-content span, [class*="chat"] p, [class*="message"] p, .contact-name');
-    chatTexts.forEach(t => {
-      if (!t.classList.contains('gemini-motivation-bubble') && !t.classList.contains('message-system') && !t.closest('.chat-item__content--message-system')) {
-        t.style.setProperty('color', '#ffffff', 'important');
-      }
-    });
-
-    // 5. System messages text color fix (.message-system)
-    const sysMsgs = document.querySelectorAll('.chat-item__content--message-system, .message-system, [class*="message-system"]');
-    sysMsgs.forEach(sm => {
-      sm.style.setProperty('color', '#94a3b8', 'important');
-      sm.style.setProperty('font-weight', '600', 'important');
-    });
-
-    // 6. Channel items: Highlight Active and clean Inactive
-    const inactiveChannels = document.querySelectorAll('.channel-items__el:not(.active), [class*="channel-items"] li:not(.active)');
-    inactiveChannels.forEach(ch => {
-      ch.style.setProperty('background', 'rgba(255, 255, 255, 0.02)', 'important');
-      ch.style.setProperty('background-color', 'rgba(255, 255, 255, 0.02)', 'important');
-      ch.style.setProperty('border', '1px solid rgba(255, 255, 255, 0.08)', 'important');
-      const nameEl = ch.querySelector('.channel-name');
-      if (nameEl) nameEl.style.setProperty('color', '#cbd5e1', 'important');
-    });
-
-    const activeChannels = document.querySelectorAll('.channel-items__el.active, [class*="channel-items"] .active');
-    activeChannels.forEach(ch => {
-      ch.style.setProperty('background', `linear-gradient(135deg, rgba(99, 102, 241, 0.28) 0%, rgba(79, 70, 229, 0.18) 100%)`, 'important');
-      ch.style.setProperty('background-color', 'rgba(99, 102, 241, 0.22)', 'important');
-      ch.style.setProperty('border', '1px solid rgba(99, 102, 241, 0.55)', 'important');
-      ch.style.setProperty('border-left', `4px solid ${pAccent}`, 'important');
-      ch.style.setProperty('box-shadow', '0 4px 14px rgba(99, 102, 241, 0.3)', 'important');
-      const nameEl = ch.querySelector('.channel-name');
-      if (nameEl) {
-        nameEl.style.setProperty('color', '#ffffff', 'important');
-        nameEl.style.setProperty('font-weight', '800', 'important');
-      }
-      const badgeEl = ch.querySelector('.unseen-msg, .badge');
-      if (badgeEl) {
-        badgeEl.style.setProperty('background-color', '#ef4444', 'important');
-        badgeEl.style.setProperty('color', '#ffffff', 'important');
-        badgeEl.style.setProperty('font-weight', '800', 'important');
-      }
-    });
-
-    // 7. Active Side Menu Item (.side-menu-item.active)
-    const activeSideMenus = document.querySelectorAll('.side-menu-item.active, .nav-item.side-menu-item.active a');
-    activeSideMenus.forEach(sm => {
-      sm.style.setProperty('background-color', pAccent, 'important');
-      sm.style.setProperty('background', pAccent, 'important');
-      sm.style.setProperty('color', '#ffffff', 'important');
-    });
-
-    // 8. Right sidebar tab buttons (.btn-outline-secondary)
-    const tabBtns = document.querySelectorAll('.customer-info .btn-group .btn, .btn-outline-secondary');
-    tabBtns.forEach(tb => {
-      if (tb.classList.contains('active')) {
-        tb.style.setProperty('background-color', pAccent, 'important');
-        tb.style.setProperty('background', pAccent, 'important');
-        tb.style.setProperty('color', '#ffffff', 'important');
-        tb.style.setProperty('border-color', pAccent, 'important');
-      } else {
-        tb.style.setProperty('background-color', pSidebar, 'important');
-        tb.style.setProperty('background', pSidebar, 'important');
-        tb.style.setProperty('color', '#94a3b8', 'important');
-        tb.style.setProperty('border-color', 'rgba(255, 255, 255, 0.1)', 'important');
-      }
-    });
-
-    // 9. Modal Header & Title (.modal-header, .modal-title)
-    const modalHeaders = document.querySelectorAll('.modal-header, .modal-title, [class*="modal-header"]');
-    modalHeaders.forEach(mh => {
-      mh.style.setProperty('background-color', pSidebar, 'important');
-      mh.style.setProperty('background', pSidebar, 'important');
-      mh.style.setProperty('color', '#ffffff', 'important');
-    });
-
-    // 10. File Upload Dropzone (.dropzone)
-    const dropzones = document.querySelectorAll('.dropzone, [class*="dropzone"]');
-    dropzones.forEach(dz => {
-      dz.style.setProperty('background-color', pPanel, 'important');
-      dz.style.setProperty('background', pPanel, 'important');
-      dz.style.setProperty('color', '#cbd5e1', 'important');
-      dz.style.setProperty('border-color', 'rgba(255, 255, 255, 0.1)', 'important');
-    });
-
-    // 11. Pagination sort dropdown (.sort-dropdown, .data-list-rows-dropdown)
-    const sortDropdowns = document.querySelectorAll('.sort-dropdown, .data-list-rows-dropdown button');
-    sortDropdowns.forEach(sd => {
-      sd.style.setProperty('background-color', pPanel, 'important');
-      sd.style.setProperty('background', pPanel, 'important');
-      sd.style.setProperty('color', '#f8fafc', 'important');
-      sd.style.setProperty('border-color', 'rgba(255, 255, 255, 0.1)', 'important');
-    });
-
-    // 12. Reset button (.btn-light)
-    const lightBtns = document.querySelectorAll('.btn-light, button.btn-light');
-    lightBtns.forEach(lb => {
-      lb.style.setProperty('background-color', pPanel, 'important');
-      lb.style.setProperty('background', pPanel, 'important');
-      lb.style.setProperty('color', '#ffffff', 'important');
-      lb.style.setProperty('border-color', 'rgba(255, 255, 255, 0.1)', 'important');
-    });
-
-    // 13. Modal Close button (.close)
-    const closeBtns = document.querySelectorAll('button.close, .modal-header .close');
-    closeBtns.forEach(cb => {
-      cb.style.setProperty('background-color', 'transparent', 'important');
-      cb.style.setProperty('color', '#94a3b8', 'important');
-      cb.style.setProperty('border', 'none', 'important');
-      cb.style.setProperty('box-shadow', 'none', 'important');
-    });
-
-    // 14. Quill Editor (.ql-container, .ql-editor)
-    const qlContainers = document.querySelectorAll('.ql-container, .ql-editor, [class*="ql-"]');
-    qlContainers.forEach(ql => {
-      ql.style.setProperty('background-color', pPanel, 'important');
-      ql.style.setProperty('background', pPanel, 'important');
-      ql.style.setProperty('color', '#ffffff', 'important');
-      ql.style.setProperty('border-color', 'rgba(255, 255, 255, 0.1)', 'important');
-    });
-
-    // 15. More button (.btn-more)
-    const moreBtns = document.querySelectorAll('.btn-more, [class*="btn-more"]');
-    moreBtns.forEach(mb => {
-      mb.style.setProperty('background-color', pPanel, 'important');
-      mb.style.setProperty('background', pPanel, 'important');
-      mb.style.setProperty('color', '#cbd5e1', 'important');
-      mb.style.setProperty('border-color', 'rgba(255, 255, 255, 0.1)', 'important');
-    });
-
-    // 16. Order status chips & Table text clarity
-    const chipInners = document.querySelectorAll('.chip-body, .chip-text');
-    chipInners.forEach(ci => {
-      ci.style.setProperty('background', 'transparent', 'important');
-      ci.style.setProperty('background-color', 'transparent', 'important');
-      ci.style.setProperty('border', 'none', 'important');
-    });
-
-    const tableHeaders = document.querySelectorAll('.table-header, .header-row .col, th.table-header');
-    tableHeaders.forEach(th => {
-      th.style.setProperty('color', '#cbd5e1', 'important');
-      th.style.setProperty('font-weight', '700', 'important');
-    });
-
-    const summaryHeaders = document.querySelectorAll('.summary-header');
-    summaryHeaders.forEach(sh => {
-      sh.style.setProperty('color', '#cbd5e1', 'important');
-      sh.style.setProperty('font-weight', '600', 'important');
-    });
-
-    // 17. Chat input utils toolbar (.chat-app-input--utils)
-    const utilsToolbars = document.querySelectorAll('.chat-app-input--utils, [class*="chat-app-input--utils"]');
-    utilsToolbars.forEach(ut => {
-      ut.style.setProperty('background-color', pPanel, 'important');
-      ut.style.setProperty('background', pPanel, 'important');
-      ut.style.setProperty('border-color', 'rgba(255, 255, 255, 0.1)', 'important');
-    });
-
-    // 18. Toolbar icons (.text-black-50)
-    const black50Icons = document.querySelectorAll('.text-black-50, .chat-app-input--utils svg');
-    black50Icons.forEach(ic => {
-      ic.style.setProperty('color', '#cbd5e1', 'important');
-      ic.style.setProperty('stroke', '#cbd5e1', 'important');
-    });
-
-    // 19. Quick Answer & Emoji suggestions panel (.chat-suggestions, .holder, .emoji-panel)
-    const suggestPanels = document.querySelectorAll('.chat-suggestions, .chat-suggestions .holder, .footer-quickanswer, .header-quickanswer, .emoji-panel, [class*="quickanswer"]');
-    suggestPanels.forEach(sp => {
-      sp.style.setProperty('background-color', pPanel, 'important');
-      sp.style.setProperty('background', pPanel, 'important');
-      sp.style.setProperty('color', '#f8fafc', 'important');
-      sp.style.setProperty('border-color', 'rgba(255, 255, 255, 0.1)', 'important');
-    });
-
-    // 20. Customer Order Card & Product Information Card (.message-customer-order, .message-product-info, .chat-item__content--link)
-    const linkContainers = document.querySelectorAll('.chat-item__content--link, [class*="chat-item__content--link"]');
-    linkContainers.forEach(lc => {
-      lc.style.setProperty('background-color', 'transparent', 'important');
-      lc.style.setProperty('background', 'transparent', 'important');
-      lc.style.setProperty('border', 'none', 'important');
-      lc.style.setProperty('box-shadow', 'none', 'important');
-      lc.style.setProperty('padding', '0', 'important');
-    });
-
-    const cardBoxes = document.querySelectorAll('.message-customer-order, [class*="message-customer-order"], .message-product-info, [class*="message-product-info"]');
-    cardBoxes.forEach(oc => {
-      oc.style.setProperty('background-color', pPanel, 'important');
-      oc.style.setProperty('background', pPanel, 'important');
-      oc.style.setProperty('border', '1px solid rgba(255, 255, 255, 0.12)', 'important');
-      oc.style.setProperty('border-radius', '14px', 'important');
-      oc.style.setProperty('padding', '12px 14px', 'important');
-
-      const titleHeader = oc.querySelector('.hermes-message__title-order, .hermes-message__title-product');
-      if (titleHeader) {
-        titleHeader.style.setProperty('color', '#38bdf8', 'important');
-        titleHeader.style.setProperty('background', 'transparent', 'important');
-        titleHeader.style.setProperty('background-color', 'transparent', 'important');
-      }
-
-      const innerContent = oc.querySelector('.message__content, .message__product-info');
-      if (innerContent && innerContent !== oc) {
-        innerContent.style.setProperty('background', 'transparent', 'important');
-        innerContent.style.setProperty('background-color', 'transparent', 'important');
-      }
-
-      const productTitle = oc.querySelector('.hermes-title');
-      if (productTitle) productTitle.style.setProperty('color', '#f8fafc', 'important');
-
-      const priceTag = oc.querySelector('.hermes-price');
-      if (priceTag) priceTag.style.setProperty('color', '#34d399', 'important');
-
-      const imgWrappers = oc.querySelectorAll('.message__product-img-wrapper');
-      imgWrappers.forEach(iw => {
-        iw.style.setProperty('width', '56px', 'important');
-        iw.style.setProperty('height', '56px', 'important');
-        iw.style.setProperty('min-width', '56px', 'important');
-        iw.style.setProperty('min-height', '56px', 'important');
-        iw.style.setProperty('border-radius', '8px', 'important');
-        iw.style.setProperty('overflow', 'hidden', 'important');
-        iw.style.setProperty('padding', '0', 'important');
-
-        const img = iw.querySelector('img');
-        if (img) {
-          img.style.setProperty('width', '100%', 'important');
-          img.style.setProperty('height', '100%', 'important');
-          img.style.setProperty('object-fit', 'cover', 'important');
-          img.style.setProperty('border-radius', '6px', 'important');
-        }
-      });
-    });
-
-    // 21. Quick Macro Search Overlay & Full Preview Modal (#assistant-macro-overlay, #assistant-macro-full-preview)
-    const macroOverlay = document.getElementById("assistant-macro-overlay");
-    if (macroOverlay) {
-      macroOverlay.style.setProperty('background-color', pPanel, 'important');
-      macroOverlay.style.setProperty('background', pPanel, 'important');
-      macroOverlay.style.setProperty('border', '1px solid rgba(255, 255, 255, 0.15)', 'important');
-      macroOverlay.style.setProperty('color', '#f8fafc', 'important');
-
-      const items = macroOverlay.querySelectorAll('.macro-search-item');
-      items.forEach(it => {
-        if (!it.classList.contains('selected')) {
-          it.style.setProperty('background-color', pSidebar, 'important');
-          it.style.setProperty('background', pSidebar, 'important');
-          it.style.setProperty('border', '1px solid rgba(255, 255, 255, 0.1)', 'important');
-        }
-        const st = it.querySelector('strong');
-        if (st) st.style.setProperty('color', '#38bdf8', 'important');
-        const p = it.querySelector('p');
-        if (p) p.style.setProperty('color', '#cbd5e1', 'important');
-      });
-    }
-
-    const macroFullPreview = document.getElementById("assistant-macro-full-preview");
-    if (macroFullPreview) {
-      macroFullPreview.style.setProperty('background-color', pPanel, 'important');
-      macroFullPreview.style.setProperty('background', pPanel, 'important');
-      macroFullPreview.style.setProperty('border', '1px solid rgba(255, 255, 255, 0.15)', 'important');
-      macroFullPreview.style.setProperty('color', '#f8fafc', 'important');
-
-      const previewHeader = macroFullPreview.querySelector('strong, h4, h3');
-      if (previewHeader) previewHeader.style.setProperty('color', '#38bdf8', 'important');
-
-      const previewText = macroFullPreview.querySelector('.m-content');
-      if (previewText) previewText.style.setProperty('color', '#e2e8f0', 'important');
-    }
-
-    // 22. React-Select Floating Menus (Scattered exclusively inside react select containers)
-    const selectMenus = document.querySelectorAll('.css-2b097c-container [class*="menu"], .react-select-container [class*="menu"], .select__menu, .react-select__menu, div.css-26l3qy-menu');
-    selectMenus.forEach(sm => {
-      if (sm.closest('.main-menu, .navigation, .menu-content, .side-menu-item')) return;
-      sm.style.setProperty('background-color', pSidebar, 'important');
-      sm.style.setProperty('background', pSidebar, 'important');
-      sm.style.setProperty('border', '1px solid rgba(255, 255, 255, 0.18)', 'important');
-      sm.style.setProperty('box-shadow', '0 12px 35px rgba(0, 0, 0, 0.7)', 'important');
-      sm.style.setProperty('opacity', '1', 'important');
-      sm.style.setProperty('z-index', '99999', 'important');
-    });
-
-    // 23. Ensure positioned form icons (Calendar, search) inside inputs stay 100% transparent
-    const formIcons = document.querySelectorAll('.form-control-position');
-    formIcons.forEach(fi => {
-      fi.style.setProperty('background', 'transparent', 'important');
-      fi.style.setProperty('background-color', 'transparent', 'important');
-      fi.style.setProperty('border', 'none', 'important');
-      fi.style.setProperty('box-shadow', 'none', 'important');
-    });
-
-    // 24. Enhance Platform / Channel Filter Badges with Brand Accent Colors
-    const channelButtons = document.querySelectorAll('button, .btn, .nav-item, [role="tab"], .filter-item');
-    channelButtons.forEach(btn => {
-      const txt = (btn.textContent || '').toLowerCase();
-      const badge = btn.querySelector('.badge, [class*="badge"]');
-      if (!badge) return;
-      
-      if (txt.includes('shopee')) {
-        badge.style.setProperty('background-color', '#ea580c', 'important');
-        badge.style.setProperty('color', '#ffffff', 'important');
-      } else if (txt.includes('tiktok')) {
-        badge.style.setProperty('background-color', '#0891b2', 'important');
-        badge.style.setProperty('color', '#ffffff', 'important');
-      } else if (txt.includes('lazada')) {
-        badge.style.setProperty('background-color', '#2563eb', 'important');
-        badge.style.setProperty('color', '#ffffff', 'important');
-      } else if (txt.includes('facebook')) {
-        badge.style.setProperty('background-color', '#1d4ed8', 'important');
-        badge.style.setProperty('color', '#ffffff', 'important');
-      }
-    });
-
-    // 25. Unread count badges (RED), Order tags (PURPLE), and Clear Preview text
-    const listBadges = document.querySelectorAll('.chat-users__room .badge, .chat-users__item .badge, .chat-sidebar .badge');
-    listBadges.forEach(bg => {
-      const bgText = (bg.textContent || '').trim().toLowerCase();
-      if (bgText.includes('đơn') || bgText.includes('order')) {
-        bg.style.setProperty('background-color', 'rgba(168, 85, 247, 0.22)', 'important');
-        bg.style.setProperty('color', '#d8b4fe', 'important');
-        bg.style.setProperty('border', '1px solid rgba(168, 85, 247, 0.45)', 'important');
-      } else {
-        // Numeric unread badge (1, 2, 3...) -> VIBRANT RED
-        bg.style.setProperty('background-color', '#ef4444', 'important');
-        bg.style.setProperty('background', '#ef4444', 'important');
-        bg.style.setProperty('color', '#ffffff', 'important');
-        bg.style.setProperty('font-weight', '800', 'important');
-        bg.style.setProperty('border', '1px solid rgba(255, 255, 255, 0.25)', 'important');
-      }
-    });
-
-    const listPreviews = document.querySelectorAll('.chat-users__room p, .chat-users__item p, .chat-users__message, .user-chat-text, .chat-users__item .text-truncate, .chat-users__room .text-truncate, .chat-users__item .user-chat-info .contact-info .truncate.text-bold-600, .truncate.text-bold-600, .truncate.text-bold-600 div');
-    listPreviews.forEach(lp => {
-      lp.style.setProperty('color', '#a5b4c0', 'important');
-      lp.style.setProperty('font-size', '12.5px', 'important');
-      lp.style.setProperty('opacity', '1', 'important');
-    });
-
-    const listNames = document.querySelectorAll('.chat-users__room h6, .chat-users__item h6, .chat-users__name');
-    listNames.forEach(ln => {
-      ln.style.setProperty('color', '#ffffff', 'important');
-      ln.style.setProperty('font-weight', '700', 'important');
-    });
-
-    const listTimes = document.querySelectorAll('.chat-users__room time, .chat-users__item time, .chat-users__time, .chat-time');
-    listTimes.forEach(lt => {
-      lt.style.setProperty('color', '#94a3b8', 'important');
-      lt.style.setProperty('font-weight', '600', 'important');
-    });
-
-    // 26. Tab-detail--select search dropdown transparency
-    const searchSelects = document.querySelectorAll('.tab-detail--select, .tab-detail--select .css-2b097c-container, .tab-detail--select [class*="control"], .tab-detail--select [class*="ValueContainer"], .tab-detail--select [class*="singleValue"], .tab-detail--select input');
-    searchSelects.forEach(el => {
-      if (!el.closest('[class*="-menu"], .select__menu')) {
-        el.style.setProperty('background', 'transparent', 'important');
-        el.style.setProperty('background-color', 'transparent', 'important');
-        el.style.setProperty('box-shadow', 'none', 'important');
-      }
-    });
-
-    // 27. Button group tabs (All, Answered, Not Answered)
-    const btnGroupBtns = document.querySelectorAll('.btn-group button, .btn-group .btn');
-    btnGroupBtns.forEach(btn => {
-      if (btn.classList.contains('active')) {
-        btn.style.setProperty('background-color', pAccent, 'important');
-        btn.style.setProperty('background', pAccent, 'important');
-        btn.style.setProperty('color', '#ffffff', 'important');
-        btn.style.setProperty('border-color', pAccent, 'important');
-      } else {
-        btn.style.setProperty('background-color', pPanel, 'important');
-        btn.style.setProperty('background', pPanel, 'important');
-        btn.style.setProperty('color', '#94a3b8', 'important');
-        btn.style.setProperty('border-color', 'rgba(255, 255, 255, 0.14)', 'important');
-      }
-    });
-
-    // 28. Start Chat Empty State Area
-    const startChatAreas = document.querySelectorAll('.start-chat-area');
-    startChatAreas.forEach(sc => {
-      sc.style.setProperty('background', 'transparent', 'important');
-      sc.style.setProperty('background-color', 'transparent', 'important');
-    });
-
-    const startChatIcons = document.querySelectorAll('.start-chat-icon');
-    startChatIcons.forEach(si => {
-      si.style.setProperty('background', 'rgba(99, 102, 241, 0.12)', 'important');
-      si.style.setProperty('background-color', 'rgba(99, 102, 241, 0.12)', 'important');
-      si.style.setProperty('border', '1px solid rgba(99, 102, 241, 0.3)', 'important');
-      si.style.setProperty('color', '#818cf8', 'important');
-    });
-
-    // 29. Create Ticket Top Header Card (.top, .top .card-body, .primary)
-    const ticketTopCards = document.querySelectorAll('.top, .top .card-body, .top .card, [class*="ticket"] .top, [class*="ticket"] .card-body');
-    ticketTopCards.forEach(tc => {
-      tc.style.setProperty('background-color', pPanel, 'important');
-      tc.style.setProperty('background', pPanel, 'important');
-      tc.style.setProperty('border-color', 'rgba(255, 255, 255, 0.1)', 'important');
-      tc.style.setProperty('color', '#f8fafc', 'important');
-    });
-
-    const ticketHeaders = document.querySelectorAll('.top h5, .top .card-body h5, .top .card h5, [class*="ticket"] h5');
-    ticketHeaders.forEach(th => {
-      th.style.setProperty('color', '#ffffff', 'important');
-      th.style.setProperty('font-weight', '700', 'important');
-    });
-
-    const ticketTimestamps = document.querySelectorAll('.top span.primary, .top .primary, .card-body span.primary, [class*="ticket"] span.primary');
-    ticketTimestamps.forEach(ts => {
-      ts.style.setProperty('color', '#818cf8', 'important');
-      ts.style.setProperty('background-color', 'rgba(99, 102, 241, 0.15)', 'important');
-      ts.style.setProperty('border', '1px solid rgba(99, 102, 241, 0.35)', 'important');
-      ts.style.setProperty('padding', '2px 8px', 'important');
-      ts.style.setProperty('border-radius', '6px', 'important');
-      ts.style.setProperty('font-weight', '600', 'important');
-      ts.style.setProperty('display', 'inline-block', 'important');
-    });
-  }
-
-  setInterval(applyDynamicDarkModeOverrides, 1000);
 
   function showThemeToast(msg) {
-    let toast = document.querySelector(".assistant-theme-toast");
+    let toast = document.querySelector('.assistant-theme-toast');
     if (toast) toast.remove();
-    toast = document.createElement("div");
-    toast.className = "assistant-theme-toast";
-    toast.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg> <span>${msg}</span>`;
+    toast = document.createElement('div');
+    toast.className = 'assistant-theme-toast';
+    toast.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg> <span>' + msg + '</span>';
     document.body.appendChild(toast);
     setTimeout(() => { if (toast) toast.remove(); }, 2500);
   }
 
-  const DARK_PRESETS = {
-    midnight: { bg: '#0b0f19', panel: '#1e293b', sidebar: '#0f172a', accent: '#6366f1' },
-    oled: { bg: '#000000', panel: '#121212', sidebar: '#080808', accent: '#10b981' },
-    cyber: { bg: '#050b14', panel: '#111a2e', sidebar: '#0a1220', accent: '#06b6d4' },
-    bronze: { bg: '#181311', panel: '#26201c', sidebar: '#1e1815', accent: '#f59e0b' }
-  };
-
-  const ACCENT_COLORS = {
-    indigo: '#6366f1',
-    emerald: '#10b981',
-    cyan: '#06b6d4',
-    amber: '#f59e0b'
-  };
-
-  let cachedPreset = 'midnight';
-  let cachedAccent = 'indigo';
-  let cachedFontSize = '15';
-
   function applyDarkModePreset(presetKey) {
-    if (presetKey) cachedPreset = presetKey;
+    if (presetKey && DARK_PRESETS[presetKey]) cachedPreset = presetKey;
     const html = document.documentElement;
     html.classList.remove('preset-midnight', 'preset-oled', 'preset-cyber', 'preset-bronze');
-    html.classList.add(`preset-${cachedPreset}`);
-
-    const preset = DARK_PRESETS[cachedPreset] || DARK_PRESETS.midnight;
-    cachedAccent = preset.accent;
-
-    if (html.classList.contains("gemini-dark-mode")) {
-      // 1. Force main app background
-      const body = document.body;
-      html.style.setProperty('background-color', preset.bg, 'important');
-      html.style.setProperty('background', preset.bg, 'important');
-      if (body) {
-        body.style.setProperty('background-color', preset.bg, 'important');
-        body.style.setProperty('background', preset.bg, 'important');
-      }
-
-      const mainContainers = document.querySelectorAll('#app, .app-content, .content-wrapper, .content-body, .chat-application, .chat-app-window, .user-chats, .chats, .chat-body');
-      mainContainers.forEach(mc => {
-        mc.style.setProperty('background-color', preset.bg, 'important');
-        mc.style.setProperty('background', preset.bg, 'important');
-      });
-
-      // 2. Force sidebars (Left menu, Customer detail, Chat list)
-      const sidebars = document.querySelectorAll('.main-menu, .menu-content, .sidebar-content, .chat-sidebar, .customer-detail, .sidebar-right, #navbar-mobile, .header-navbar');
-      sidebars.forEach(sb => {
-        sb.style.setProperty('background-color', preset.sidebar, 'important');
-        sb.style.setProperty('background', preset.sidebar, 'important');
-      });
-
-      // 3. Force panels & cards
-      const panels = document.querySelectorAll('.card, .card-body, .card-header, .modal-content, .chat-users__room, .chat-app-input--utils, .chat-suggestions, .sort-dropdown, .ql-container, .ql-editor');
-      panels.forEach(pn => {
-        pn.style.setProperty('background-color', preset.panel, 'important');
-        pn.style.setProperty('background', preset.panel, 'important');
-      });
-
-      applyThemeAccent(preset.accent);
-    }
+    html.classList.add('preset-' + cachedPreset);
+    syncDarkCssVars();
   }
 
   function applyThemeAccent(accent) {
-    if (accent) cachedAccent = accent;
-    const hex = ACCENT_COLORS[cachedAccent] || '#6366f1';
-    document.documentElement.style.setProperty('--gemini-accent-color', hex);
-    
-    if (document.documentElement.classList.contains("gemini-dark-mode")) {
-      const primaryBtns = document.querySelectorAll('.btn-primary, button.btn-primary, .customer-info .btn-group .btn-outline-secondary.active');
-      primaryBtns.forEach(btn => {
-        btn.style.setProperty('background-color', hex, 'important');
-        btn.style.setProperty('background', hex, 'important');
-        btn.style.setProperty('border-color', hex, 'important');
-      });
-    }
+    if (accent && ACCENT_COLORS[accent]) cachedAccent = accent;
+    syncDarkCssVars();
   }
 
   function applyChatFontSize(fontSize) {
-    if (fontSize) cachedFontSize = fontSize;
-    const size = `${cachedFontSize}px`;
-    const pageTexts = document.querySelectorAll('body, p, span, div, td, th, a, button, input, textarea, .chat-content, .message__content, .hermes-title');
-    pageTexts.forEach(t => {
-      if (!t.closest('.gemini-motivation-bubble') && !t.classList.contains('badge') && !t.classList.contains('badge-sm')) {
-        t.style.setProperty('font-size', size, 'important');
+    if (fontSize) cachedFontSize = String(fontSize);
+    const styleId = 'assistant-font-size-style';
+    let styleEl = document.getElementById(styleId);
+    if (cachedFontSize === '15') {
+      if (styleEl) styleEl.remove();
+      return;
+    }
+    if (!styleEl) {
+      styleEl = document.createElement('style');
+      styleEl.id = styleId;
+      (document.head || document.documentElement).appendChild(styleEl);
+    }
+    styleEl.textContent = `
+      .chat-content, .chat-content p, .message__content, .hermes-title, .chat-users__room p, .chat-users__item p, #chat-input, textarea {
+        font-size: ${cachedFontSize}px !important;
       }
-    });
+    `;
   }
-
-  // ---------- TIKTOK SHOP ALLOW COPY & UNLOCK SELECTION ENGINE ----------
-  let cachedAllowCopy = true;
-  let cachedAutoCapitalize = true;
-  let cachedCleanPaste = true;
 
   function applyAllowCopyFeature(enabled) {
     cachedAllowCopy = enabled !== false;
-    const styleId = "gemini-allow-copy-style";
+    const styleId = "assistant-allow-copy-style";
     let styleEl = document.getElementById(styleId);
 
     const isTikTokShop = window.location.hostname.includes("tiktok.com");
@@ -2661,8 +2161,8 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
         (document.head || document.documentElement).appendChild(styleEl);
       }
 
-      if (!window.geminiTikTokUnblockInterval) {
-        window.geminiTikTokUnblockInterval = setInterval(() => {
+      if (!window.assistantTikTokUnblockInterval) {
+        window.assistantTikTokUnblockInterval = setInterval(() => {
           if (!cachedAllowCopy) return;
           const blockedEls = document.querySelectorAll('[style*="user-select"]');
           blockedEls.forEach(el => {
@@ -2675,9 +2175,9 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
       }
     } else {
       if (styleEl) styleEl.remove();
-      if (window.geminiTikTokUnblockInterval) {
-        clearInterval(window.geminiTikTokUnblockInterval);
-        window.geminiTikTokUnblockInterval = null;
+      if (window.assistantTikTokUnblockInterval) {
+        clearInterval(window.assistantTikTokUnblockInterval);
+        window.assistantTikTokUnblockInterval = null;
       }
     }
   }
@@ -2892,19 +2392,19 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
 
     chrome.storage.sync.get(['macroAuthToken'], (data) => {
       const isLoggedOut = !data.macroAuthToken;
-      let warningLabel = targetDiv.querySelector(".gemini-macro-warning-label");
+      let warningLabel = targetDiv.querySelector(".assistant-macro-warning-label");
 
       if (isLoggedOut) {
         if (!warningLabel) {
           warningLabel = document.createElement("span");
-          warningLabel.className = "gemini-macro-warning-label";
-          warningLabel.style.cssText = "color: #ff3b30; font-size: 12px; font-weight: 700; margin-right: 12px; display: inline-flex; align-items: center; gap: 4px; background: rgba(255, 59, 48, 0.08); padding: 4px 10px; border-radius: 6px; border: 1px solid rgba(255, 59, 48, 0.15); animation: gemini-pulse-opacity 1.5s infinite ease-in-out; align-self: center;";
+          warningLabel.className = "assistant-macro-warning-label";
+          warningLabel.style.cssText = "color: #ff3b30; font-size: 12px; font-weight: 700; margin-right: 12px; display: inline-flex; align-items: center; gap: 4px; background: rgba(255, 59, 48, 0.08); padding: 4px 10px; border-radius: 6px; border: 1px solid rgba(255, 59, 48, 0.15); animation: assistant-pulse-opacity 1.5s infinite ease-in-out; align-self: center;";
           warningLabel.innerHTML = "⚠️ Cần đăng nhập để kết nối macro";
 
-          if (!document.getElementById("gemini-pulse-opacity-style")) {
+          if (!document.getElementById("assistant-pulse-opacity-style")) {
             const style = document.createElement("style");
-            style.id = "gemini-pulse-opacity-style";
-            style.textContent = "@keyframes gemini-pulse-opacity { 0%, 100% { opacity: 0.7; } 50% { opacity: 1; } }";
+            style.id = "assistant-pulse-opacity-style";
+            style.textContent = "@keyframes assistant-pulse-opacity { 0%, 100% { opacity: 0.7; } 50% { opacity: 1; } }";
             document.head.appendChild(style);
           }
 
@@ -3031,21 +2531,21 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
     const parent = toolbar.parentElement;
     if (!parent) return;
 
-    if (parent.querySelector(".gemini-toolbar-container")) return;
+    if (parent.querySelector(".assistant-toolbar-container")) return;
 
     // Giữ cho toolbar của React không tự động giãn ra
     toolbar.style.setProperty("flex", "0 0 auto", "important");
     toolbar.style.setProperty("width", "auto", "important");
 
-    const geminiContainer = document.createElement("div");
+    const assistantContainer = document.createElement("div");
     // Gán class 'col' cho container của chúng ta để nó chiếm phần không gian còn lại
     // d-flex và gap-2 giúp các nút bên trong tự động căn trái sát với toolbar cũ
-    geminiContainer.className = "gemini-toolbar-container d-flex align-items-center gap-2 col";
+    assistantContainer.className = "assistant-toolbar-container d-flex align-items-center gap-2 col";
     
-    parent.insertBefore(geminiContainer, toolbar.nextSibling);
+    parent.insertBefore(assistantContainer, toolbar.nextSibling);
 
     const span = document.createElement("span");
-    span.className = "cursor-pointer gemini-quick-macro-trigger";
+    span.className = "cursor-pointer assistant-quick-macro-trigger";
     span.title = "Tìm kiếm Macro";
 
     // Icon SVG đồng bộ với style hệ thống của user (text-black-50, stroke-width 2)
@@ -3066,7 +2566,7 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
       openMacroSearchOverlay(span);
     });
 
-    geminiContainer.appendChild(span);
+    assistantContainer.appendChild(span);
 
     // --- Pronoun Buttons ---
     const ctx = getCurrentContext();
@@ -3087,7 +2587,7 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
         e.stopPropagation();
         applyPronounChange(pVal);
       });
-      geminiContainer.appendChild(pBtn);
+      assistantContainer.appendChild(pBtn);
     });
 
     // --- Toolbar Warning Status ---
@@ -3112,7 +2612,7 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
     });
 
 
-    geminiContainer.appendChild(statusPill);
+    assistantContainer.appendChild(statusPill);
   }
 
   // --- MOTIVATION CONFIG & DYNAMIC ROTATION ---
@@ -3181,7 +2681,7 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
                  
     if (!navbarMobile) return;
 
-    let container = document.getElementById("gemini-motivation-section");
+    let container = document.getElementById("assistant-motivation-section");
     const messages = getActiveMotivationList();
 
     // Check master enable switch & active messages count
@@ -3201,7 +2701,7 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
 
     if (!container) {
       container = document.createElement("div");
-      container.id = "gemini-motivation-section";
+      container.id = "assistant-motivation-section";
       container.style.transition = "opacity 0.5s ease";
       container.style.flex = "1";
       container.style.display = "flex";
@@ -3232,17 +2732,17 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
 
     const palette = THEME_PALETTES[theme] || THEME_PALETTES.indigo;
 
-    container.className = `gemini-motivation-container gemini-navbar-motivation theme-${theme}`;
+    container.className = `assistant-motivation-container assistant-navbar-motivation theme-${theme}`;
     container.style.display = "flex";
     container.style.opacity = "1";
 
-    let bubble = container.querySelector("#gemini-motivation-text");
+    let bubble = container.querySelector("#assistant-motivation-text");
     let mascotWrapper = container.querySelector(".assistant-mascot-wrapper");
     let mascotSvg = container.querySelector(".assistant-mascot");
 
     if (!bubble) {
       container.innerHTML = `
-        <div class="gemini-motivation-bubble nav-mode" id="gemini-motivation-text" style="opacity: 1; transition: opacity 0.5s ease;"></div>
+        <div class="assistant-motivation-bubble nav-mode" id="assistant-motivation-text" style="opacity: 1; transition: opacity 0.5s ease;"></div>
         <span class="cursor-pointer assistant-mascot-wrapper" style="display: ${showMascot ? 'inline-flex' : 'none'};">
           <svg class="assistant-mascot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <rect x="4" y="8" width="16" height="12" rx="4" fill="currentColor" fill-opacity="0.15"></rect>
@@ -3253,7 +2753,7 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
           </svg>
         </span>
       `;
-      bubble = container.querySelector("#gemini-motivation-text");
+      bubble = container.querySelector("#assistant-motivation-text");
       if (bubble) bubble.textContent = messages[0] || '';
       mascotSvg = container.querySelector(".assistant-mascot");
     } else {
@@ -3276,7 +2776,7 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
     }
 
     const rotate = () => {
-      const textEl = container.querySelector("#gemini-motivation-text");
+      const textEl = container.querySelector("#assistant-motivation-text");
       if (!textEl) return;
       const currentMsgs = getActiveMotivationList();
       if (currentMsgs.length === 0) {
