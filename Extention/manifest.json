@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Trợ Lý Chat",
   "version": "4.3.6",
-  "description": "Hệ thống kiểm duyệt Onpoint - Tích hợp nhận diện Brand & Sàn đa nền tảng.",
+  "description": "Trợ lý kiểm duyệt livechat: phát hiện từ cấm, nhận diện Brand & Sàn và tra cứu Macro nhanh.",
   "permissions": [
     "storage",
     "alarms"
@@ -52,4 +52,4 @@
   "icons": {
     "128": "icon128.png"
   }
-}
+}
