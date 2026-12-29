@@ -593,63 +593,68 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
 
     if (violations.length === 0) return;
 
-    // Additional customerId fallback from active chat card or DOM header
-    let customerId = context.customerId;
-    if (!customerId || customerId === "N/A" || customerId === "") {
-      const activeCardName = document.querySelector(".chat-users__room.active h6, .chat-users__item.active h6, .chat_header h6, .chat_navbar h6, .chat-users__name");
-      if (activeCardName && activeCardName.textContent.trim()) {
-        customerId = activeCardName.textContent.trim().replace(/\s+/g, ' ');
+    try {
+      // Extract context & CS user info FIRST (fixes ReferenceError TDZ on context!)
+      const context = getCurrentContext();
+      const csUser = getCurrentCSUser();
+
+      // Additional customerId fallback from active chat card or DOM header
+      let customerId = context.customerId;
+      if (!customerId || customerId === "N/A" || customerId === "") {
+        const activeCardName = document.querySelector(".chat-users__room.active h6, .chat-users__item.active h6, .chat_header h6, .chat_navbar h6, .chat-users__name");
+        if (activeCardName && activeCardName.textContent.trim()) {
+          customerId = activeCardName.textContent.trim().replace(/\s+/g, ' ');
+        }
       }
-    }
 
-    // Mask ID khách hàng: chỉ lấy tối đa 6 ký tự đầu, phần còn lại che bằng *****
-    const cleanCustId = (customerId || "").replace(/_/g, " ").trim();
-    const maskedCustomerId = cleanCustId && cleanCustId !== "N/A" && cleanCustId !== "Chưa xác định"
-      ? (cleanCustId.length > 6 ? `${cleanCustId.slice(0, 6)}*****` : `${cleanCustId}*****`)
-      : "Chưa xác định";
+      // Mask ID khách hàng: chỉ lấy tối đa 6 ký tự đầu, phần còn lại che bằng *****
+      const cleanCustId = (customerId || "").replace(/_/g, " ").trim();
+      const maskedCustomerId = cleanCustId && cleanCustId !== "N/A" && cleanCustId !== "Chưa xác định"
+        ? (cleanCustId.length > 6 ? `${cleanCustId.slice(0, 6)}*****` : `${cleanCustId}*****`)
+        : "Chưa xác định";
 
-    const alertKey = `${maskedCustomerId}__${violations.map(v => v.word).sort().join('_')}__${actionStatus}`;
-    const now = Date.now();
-    if (lastViolationAlertHash === alertKey && (now - lastViolationAlertTime) < 10000) {
-      console.log("[Assistant Alert] Anti-spam: Duplicate violation alert suppressed within 10s window.");
-      return;
-    }
-    lastViolationAlertHash = alertKey;
-    lastViolationAlertTime = now;
-
-    // Extract context & CS user info
-    const context = getCurrentContext();
-    const csUser = getCurrentCSUser();
-
-    const payload = {
-      csUser: {
-        name: csUser.name,
-        group: csUser.group,
-        account: csUser.account || cachedCSUser.account || cachedConfig?.username || "CS",
-        userId: csUser.userId || cachedCSUser.userId || null
-      },
-      customerId: maskedCustomerId,
-      channel: context.channelFullName || document.querySelector(".channel-items__el.active .channel-name")?.textContent?.trim() || "Chưa xác định",
-      brand: context.currentBrand !== "general" ? context.currentBrand : "Chưa xác định",
-      platform: context.currentMarketplace !== "general" ? context.currentMarketplace : "Chưa xác định",
-      violations,
-      actionStatus,
-      timestamp: new Date().toISOString(),
-      url: window.location.href
-    };
-
-    console.log("[Assistant Alert] 🚨 Kích hoạt cảnh báo vi phạm tới Zalo:", payload);
-
-    chrome.runtime.sendMessage({
-      action: "ALERT_VIOLATION_ZALO",
-      data: payload
-    }, (response) => {
-      if (chrome.runtime.lastError) {
-        console.warn("[Assistant Alert] Lỗi khi gửi message tới background:", chrome.runtime.lastError);
-      } else {
-        console.log("[Assistant Alert] ✅ Kết quả gửi cảnh báo Zalo:", response);
+      const alertKey = `${maskedCustomerId}__${violations.map(v => v.word).sort().join('_')}__${actionStatus}`;
+      const now = Date.now();
+      if (lastViolationAlertHash === alertKey && (now - lastViolationAlertTime) < 10000) {
+        console.log("[Assistant Alert] Anti-spam: Duplicate violation alert suppressed within 10s window.");
+        return;
       }
-    });
+      lastViolationAlertHash = alertKey;
+      lastViolationAlertTime = now;
+
+      const payload = {
+        csUser: {
+          name: csUser.name,
+          group: csUser.group,
+          account: csUser.account || cachedCSUser.account || cachedConfig?.username || "CS",
+          userId: csUser.userId || cachedCSUser.userId || null
+        },
+        customerId: maskedCustomerId,
+        channel: context.channelFullName || document.querySelector(".channel-items__el.active .channel-name")?.textContent?.trim() || "Chưa xác định",
+        brand: context.currentBrand !== "general" ? context.currentBrand : "Chưa xác định",
+        platform: context.currentMarketplace !== "general" ? context.currentMarketplace : "Chưa xác định",
+        violations,
+        messageContent: currentText.slice(0, 500),
+        actionStatus,
+        timestamp: new Date().toISOString(),
+        url: window.location.href
+      };
+
+      console.log("[Assistant Alert] 🚨 Kích hoạt cảnh báo vi phạm tới Zalo:", payload);
+
+      chrome.runtime.sendMessage({
+        action: "ALERT_VIOLATION_ZALO",
+        data: payload
+      }, (response) => {
+        if (chrome.runtime.lastError) {
+          console.warn("[Assistant Alert] Lỗi khi gửi message tới background:", chrome.runtime.lastError);
+        } else {
+          console.log("[Assistant Alert] ✅ Kết quả gửi cảnh báo Zalo:", response);
+        }
+      });
+    } catch (err) {
+      console.error("[Assistant Alert] Lỗi không mong muốn khi gửi cảnh báo:", err);
+    }
   }
 
   // ---------- BLOCKING RULES ----------
@@ -721,16 +726,16 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
     if (isBlocking) {
       console.log("[Assistant] 🛑 BLOCKING detected. Halting event.");
 
-      // Gửi cảnh báo ngay lập tức về Group Zalo
-      const actionStatus = reasonEvent?.type === "keydown" ? "enter_pressed" : "blocked";
-      triggerZaloViolationAlert(analysis, actionStatus, latestVal);
-
-      // Crucial: Stop immediately to prevent page script from running
+      // Crucial: Stop immediately FIRST so sending is ALWAYS halted even if alert throws
       if (reasonEvent) {
         reasonEvent.preventDefault?.();
         reasonEvent.stopPropagation?.();
         reasonEvent.stopImmediatePropagation?.();
       }
+
+      // Gửi cảnh báo ngay lập tức về Group Zalo & Quality Dashboard
+      const actionStatus = reasonEvent?.type === "keydown" ? "enter_pressed" : "blocked";
+      triggerZaloViolationAlert(analysis, actionStatus, latestVal);
 
       // Disable send button to prevent page from sending on re-click
       const sendBtn = document.querySelector(CONFIG.SEND_BUTTON_SELECTORS);
