@@ -362,8 +362,34 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
   };
 
 
+  // Chỉ áp dụng kiểm duyệt Từ cấm / Sai Brand / Sai Sàn trên trang Live Chat (loại trừ hoàn toàn /tickets & trang quản trị khác)
+  function isLiveChatModerationAllowed(targetEl = null) {
+    const host = window.location.hostname.toLowerCase();
+    const path = window.location.pathname.toLowerCase();
+
+    const isManagementHost = CONFIG.MANAGEMENT_DOMAINS.some((d) => host.includes(d));
+    if (isManagementHost) {
+      if (!path.includes('/live_chat') && !path.includes('/livechat')) {
+        return false;
+      }
+    } else if (path.includes('/ticket')) {
+      return false;
+    }
+
+    // Ngay cả khi đang ở trang live_chat: nếu người dùng đang gõ trong Modal / Drawer tạo Ticket hoặc form Ticket -> không kiểm duyệt như tin nhắn chat
+    if (targetEl && targetEl.nodeType === 1 && targetEl.closest) {
+      if (targetEl.closest('.modal, .ant-modal, .ant-drawer, .drawer, [role="dialog"], #ticket-main-section, .ticket-form')) {
+        return false;
+      }
+      const parentForm = targetEl.closest('form');
+      if (parentForm && parentForm.querySelector('input[name="concern_id"]')) return false;
+    }
+
+    return true;
+  }
+
   function getAnalysis(text) {
-    if (!cachedConfig || !text) {
+    if (!cachedConfig || !text || !isLiveChatModerationAllowed(currentActiveTextarea)) {
       return { forbidden: [], brands: [], platforms: [], typos: [], grammar: [], formatting: [], suggestedText: text || "" };
     }
 
@@ -710,6 +736,11 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
     }
     if (!currentActiveTextarea || !document.contains(currentActiveTextarea)) {
       findActiveTextarea();
+    }
+
+    // Loại trừ hoàn toàn trang /tickets và các trang không phải Live Chat
+    if (!isLiveChatModerationAllowed(evTarget || currentActiveTextarea)) {
+      return false;
     }
 
     const latestVal = getChatText(currentActiveTextarea).trim();
@@ -1328,6 +1359,12 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
   }
 
   function handleInput(e) {
+    if (!isLiveChatModerationAllowed(e?.target)) {
+      hideUI();
+      updateToolbarStatus(null, "");
+      return;
+    }
+
     currentActiveTextarea = e.target;
 
     const nowVal = getChatText(currentActiveTextarea).trim();
@@ -1492,13 +1529,16 @@ if (window.ASSISTANT_CONTENT_SCRIPT_LOADED) {
       return; // Do NOT run chat input validation for ticket buttons
     }
 
+    // Loại trừ hoàn toàn trang /tickets và các trang không phải Live Chat
+    if (!isLiveChatModerationAllowed(currentActiveTextarea)) return;
+
     // Đảm bảo currentActiveTextarea luôn được set
     if (!currentActiveTextarea || !document.contains(currentActiveTextarea)) {
       findActiveTextarea();
     }
 
     // Nếu vẫn không tìm thấy textarea thì bỏ qua
-    if (!currentActiveTextarea) return;
+    if (!currentActiveTextarea || !isLiveChatModerationAllowed(currentActiveTextarea)) return;
 
     const latestVal = getChatText(currentActiveTextarea).trim();
     if (!latestVal) return;
